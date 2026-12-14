@@ -86,8 +86,10 @@ if (CREATE_REPO) {
 
 // ---------- 2) 更新 update.json 里的地址 ----------
 const base = `https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}`;
+if (NOTES) upd.notes = NOTES;
 upd.codeUrl = `${base}/code-${VERSION}.zip`;
-upd.fullUrl = `${base}/弹幕助手.zip`;
+const fullName = `454-ai-pet-v${VERSION}.zip`;
+upd.fullUrl = `${base}/${fullName}`;
 writeFileSync(join(DIST, 'update.json'), JSON.stringify(upd, null, 2) + '\n', 'utf8');
 
 // ---------- 3) 建 Release ----------
@@ -116,7 +118,7 @@ const releaseId = rel.json.id;
 const files = [
   ['update.json', join(DIST, 'update.json')],
   [`code-${VERSION}.zip`, CODE],
-  ['弹幕助手.zip', PACKAGE],
+  [fullName, PACKAGE],
 ];
 
 for (const [name, file] of files) {
