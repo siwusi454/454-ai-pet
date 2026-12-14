@@ -2,7 +2,7 @@
     "name":  "coopanion-standalone",
     "private":  true,
     "type":  "module",
-    "version":  "0.1.0",
+    "version":  "0.1.1",
     "description":  "B 站弹幕直播助手独立版：读弹幕/听语音/看画面 → 本地模型回复 → 发弹幕",
     "scripts":  {
                     "start":  "node src/app.ts"
