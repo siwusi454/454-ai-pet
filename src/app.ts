@@ -77,12 +77,16 @@ function resolveAtName(name: string): string {
   return n;
 }
 /** OCR 文本归一化：去掉空格/标点/符号，小写，用于比较（OCR 每次会抖一两个字） */
-/** 一行 OCR 是不是有价值的文字：汉字/字母/数字占比要够高，太碎的符号行丢掉 */
+/** 一行 OCR 是不是有价值的文字：要有像样的汉字（≥3），或一段连续的字母/数字（≥4） */
 function meaningfulOcrLine(line: string): boolean {
   const t = String(line ?? '').replace(/\s+/g, '');
-  if (t.length < 3) return false;
-  const good = (t.match(/[\u4e00-\u9fffA-Za-z0-9]/g) ?? []).length;
-  return good / t.length >= 0.6;
+  if (t.length < 4) return false;
+  const cjk = (t.match(/[\u4e00-\u9fff]/g) ?? []).length;
+  if (cjk >= 3) {
+    const good = (t.match(/[\u4e00-\u9fffA-Za-z0-9]/g) ?? []).length;
+    return good / t.length >= 0.5;
+  }
+  return /[A-Za-z0-9]{4,}/.test(t); // 0傘人0 这类数字符号碎片直接丢
 }
 function ocrNorm(s: string): string {
   return String(s ?? '').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
@@ -557,6 +561,23 @@ function transcriptIsDuplicate(text: string): boolean {
   state.recentTranscripts.push({ key, at: now });
   return false;
 }
+
+/** 主播是不是在念鱼鱼刚发出去的弹幕（ASR 回声：把自己发的话又转回来了） */
+function isEchoOfOwnSend(text: string): boolean {
+  const now = Date.now();
+  const key = ocrNorm(text);
+  if (key.length < 6) return false;
+  return state.recentTexts.some((t) => now - t.at < 5 * 60_000 && ocrSimilar(key, ocrNorm(t.text)));
+}
+
+/** 「一二沐说……」= 主播在引用鱼鱼的话，不是在叫鱼鱼 */
+function isQuotePattern(text: string): boolean {
+  const suffix = '\\s*(说|讲道|念到|念)';
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (cfg.aliases.some((a) => a && new RegExp(esc(a) + suffix).test(text))) return true;
+  return Boolean(state.selfName && new RegExp(esc(state.selfName) + suffix).test(text));
+}
+
 function onTranscript(raw: string, event: string): void {
   const text = raw.trim();
   if (!text) return;
@@ -566,7 +587,18 @@ function onTranscript(raw: string, event: string): void {
   if (bgm && text.length <= 6 && !hasPunct) return; // 短促的 BGM 碎片
   state.lastTranscriptAt = Date.now();
 
+  // 主播在念鱼鱼发出去的弹幕 → 别接茬，不然就自己跟自己聊起来了
+  if (isEchoOfOwnSend(text)) {
+    log('[asr] 是回声（主播念鱼鱼发的话），跳过', { text: text.slice(0, 40) });
+    return;
+  }
+
   if (mentioned(text)) {
+    if (isQuotePattern(text)) {
+      log('[asr] 主播在引用鱼鱼的话，不当成呼叫', { text: text.slice(0, 40) });
+      enqueue({ who: state.streamerName || '主播', text, at: Date.now(), bgm });
+      return;
+    }
     log('[asr] 主播叫鱼鱼', { text });
     void reply([{ who: state.streamerName || '主播', text, at: Date.now(), bgm }], state.streamerName || '主播');
     return;
@@ -683,7 +715,8 @@ async function startWatch(): Promise<void> {
       state.lastOcrLines = new Set(uniq);
       state.lastOcrNorm = uniq.map(ocrNorm);
       // 不管有没有「新增」，画面文字都要更新（模型回复时要看到当前画面）
-      state.sceneText = uniq.join(' / ').slice(0, 300);
+      // 太碎的行（0傘人0 这类）不进上下文，免得模型对着乱码自言自语
+      state.sceneText = uniq.filter((l) => ocrNorm(l).length >= 5).join(' / ').slice(0, 300);
       ui.frameCount += 1;
       ui.lastFrameAt = Date.now();
       ui.lastSceneText = state.sceneText;
@@ -750,7 +783,9 @@ async function startRoomServices(): Promise<void> {
   }
   readerHandle = await startRoomReader({
     roomId: cfg.roomId,
-    sessdata: '',
+    // 带登录态连：能拿到观众完整昵称和真实 uid（匿名连会被 B 站打码成「某***」+ uid=0）。
+    // 没登录就退回匿名（收得到弹幕，只是名字打码）。
+    sessdata: (await loadBiliCookies(cfg.cookieFile).catch(() => null))?.sessdata ?? '',
     onDanmaku,
     log: {
       debug: () => {},
