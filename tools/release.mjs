@@ -6,6 +6,7 @@
  *   node tools\release.mjs --owner siwusi454 --repo 454-ai-pet [--notes "本次更新说明"]
  *
  * 大文件用 curl.exe 上传（Node fetch 传 380MB 容易超时）。
+ * 完整包上传失败不会让整个发布失败：update.json 会继续指向上一版能下载的完整包。
  */
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -26,7 +27,7 @@ const REPO = arg('repo', process.env.GH_REPO || '454-ai-pet');
 const NOTES = arg('notes', '');
 const TOKEN = process.env.GH_TOKEN || '';
 const CREATE_REPO = argv.includes('--create-repo');
-const RETRIES = 4;
+const RETRIES = 3;
 
 if (!TOKEN) {
   console.error('缺少 GH_TOKEN 环境变量（一个 GitHub 访问令牌）');
@@ -69,11 +70,13 @@ function uploadAsset(name, file, releaseId) {
   const url = `https://uploads.github.com/repos/${OWNER}/${REPO}/releases/${releaseId}/assets?name=${encodeURIComponent(name)}`;
   for (let attempt = 1; attempt <= RETRIES; attempt += 1) {
     const r = spawnSync('curl.exe', [
-      '-sS', '--ssl-no-revoke', '-X', 'POST',
+      '-sS', '--ssl-no-revoke', '-4',
+      '--connect-timeout', '30',
+      '--max-time', '1800',
+      '-X', 'POST',
       '-H', `Authorization: Bearer ${TOKEN}`,
       '-H', 'Content-Type: application/octet-stream',
       '-H', 'User-Agent: danmaku-assistant-release',
-      '--max-time', '3600',
       '--data-binary', '@' + file,
       url,
     ], { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024, windowsHide: true });
@@ -97,6 +100,8 @@ const VERSION = String(upd.version);
 const PACKAGE = join(DIST, '弹幕助手.zip');
 const CODE = join(DIST, `code-${VERSION}.zip`);
 const FULL_NAME = `454-ai-pet-v${VERSION}.zip`;
+/** 上一版能用的完整包地址（兜底用） */
+const prevFullUrl = String(upd.fullUrl ?? '');
 
 console.log(`准备发布 v${VERSION} 到 ${OWNER}/${REPO}`);
 
@@ -116,14 +121,10 @@ if (CREATE_REPO) {
   }
 }
 
-// ---------- 2) 更新 update.json 里的地址 ----------
+// ---------- 2) 建 Release ----------
 const base = `https://github.com/${OWNER}/${REPO}/releases/download/v${VERSION}`;
 if (NOTES) upd.notes = NOTES;
 upd.codeUrl = `${base}/code-${VERSION}.zip`;
-upd.fullUrl = `${base}/${FULL_NAME}`;
-writeFileSync(join(DIST, 'update.json'), JSON.stringify(upd, null, 2) + '\n', 'utf8');
-
-// ---------- 3) 建 Release ----------
 const tag = `v${VERSION}`;
 let rel = await api('GET', `/repos/${OWNER}/${REPO}/releases/tags/${tag}`);
 if (rel.status === 200) {
@@ -145,16 +146,9 @@ if (rel.status === 200) {
 }
 const releaseId = rel.json.id;
 
-// ---------- 4) 上传文件 ----------
-const files = [
-  ['update.json', join(DIST, 'update.json')],
-  [`code-${VERSION}.zip`, CODE],
-  [FULL_NAME, PACKAGE],
-];
-
+// ---------- 3) 先传代码包 ----------
 let failed = 0;
-for (const [name, file] of files) {
-  if (!existsSync(file)) { console.log('跳过（不存在）:', name); continue; }
+async function replaceAsset(name, file) {
   const assets = rel.json.assets ?? [];
   const old = assets.find((a) => a.name === name);
   if (old) {
@@ -164,12 +158,35 @@ for (const [name, file] of files) {
   console.log(`上传 ${name}…`);
   const up = uploadAsset(name, file, releaseId);
   if (up.ok) console.log(`上传 ${name}: OK`);
-  else { console.log(`上传 ${name}: 失败 ${up.detail}`); failed += 1; }
+  else console.log(`上传 ${name}: 失败 ${up.detail}`);
+  return up.ok;
 }
+
+if (existsSync(CODE)) {
+  if (!(await replaceAsset(`code-${VERSION}.zip`, CODE))) failed += 1;
+} else {
+  console.log('跳过（不存在）:', `code-${VERSION}.zip`);
+  failed += 1;
+}
+
+// ---------- 4) 再传完整包（失败则回退到上一版地址） ----------
+let fullOk = false;
+if (existsSync(PACKAGE)) {
+  fullOk = await replaceAsset(FULL_NAME, PACKAGE);
+  if (!fullOk) failed += 1;
+} else {
+  console.log('跳过（不存在）: 弹幕助手.zip');
+}
+
+upd.fullUrl = fullOk || !prevFullUrl ? `${base}/${FULL_NAME}` : prevFullUrl;
+writeFileSync(join(DIST, 'update.json'), JSON.stringify(upd, null, 2) + '\n', 'utf8');
+
+// ---------- 5) 最后传 update.json ----------
+if (!(await replaceAsset('update.json', join(DIST, 'update.json')))) failed += 1;
 
 console.log('');
 console.log('发布完成。更新源地址（发给别人填）：');
 console.log(`https://github.com/${OWNER}/${REPO}/releases/latest/download/update.json`);
-console.log('');
+console.log(`完整包地址：${upd.fullUrl}`);
 console.log('仓库首页：' + `https://github.com/${OWNER}/${REPO}`);
 process.exitCode = failed ? 1 : 0;
