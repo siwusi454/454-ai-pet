@@ -155,7 +155,7 @@ $pkgPath = Join-Path $root 'package.json'
 $pkg = Get-Content $pkgPath -Raw -Encoding utf8 | ConvertFrom-Json
 if ($Version) {
   $pkg.version = $Version
-  $pkg | ConvertTo-Json -Depth 6 | Set-Content $pkgPath -Encoding utf8
+  [IO.File]::WriteAllText($pkgPath, ($pkg | ConvertTo-Json -Depth 6), [Text.UTF8Encoding]::new($false))
 }
 $ver = [string]$pkg.version
 Copy-Item $pkgPath (Join-Path $stage 'package.json') -Force
