@@ -1,0 +1,15 @@
+# 运行时/大件（用户从 Release 下载完整包，不需要进仓库）
+electron/
+runtime/
+node_modules/
+dist/
+data/
+workspace/
+config.json
+*.zip
+*.log
+
+# 个人配置/缓存
+data/window-profile/
+data/update/
+.git/

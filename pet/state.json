@@ -1,0 +1,113 @@
+{
+ "skin": {
+  "figure": "whale",
+  "scheme": "chatgpt",
+  "palette": "mint",
+  "head": "none",
+  "side": "none",
+  "glasses": "none",
+  "neck": "none",
+  "colors": {
+   "head": {
+    "main": "body",
+    "acc": "eye"
+   },
+   "side": {
+    "main": "eye",
+    "acc": "eye"
+   },
+   "glasses": {
+    "main": "body",
+    "acc": "eye"
+   },
+   "neck": {
+    "main": "eye",
+    "acc": "eye"
+   }
+  },
+  "outfit": "maid"
+ },
+ "roam": "off",
+ "sound": true,
+ "sounds": {
+  "move": true,
+  "touch": true,
+  "face": true,
+  "snore": true,
+  "talk": true,
+  "ui": true,
+  "alert": true,
+  "snoreSeconds": 0,
+  "panByPosition": true,
+  "volume": 100
+ },
+ "speech": {
+  "enabled": true,
+  "pitchHz": 400,
+  "unitsPerSecond": 10
+ },
+ "theme": "dark",
+ "rememberPosition": true,
+ "startX": 0.11704548506095983,
+ "startY": null,
+ "hoverButtons": [],
+ "cua": {
+  "on": false,
+  "confirmed": false,
+  "canOpen": true
+ },
+ "doubleClickChat": false,
+ "scale": 3.3,
+ "bubbleSize": 1.6,
+ "fontSize": 1.6,
+ "bubbleSpeed": 1,
+ "sayBubbleHoldSec": 0,
+ "glow": 7,
+ "frameRate": 30,
+ "lockFrameRate": true,
+ "motion": "low",
+ "fade": 0,
+ "fadeWhenFullscreen": false,
+ "fullscreenFade": 40,
+ "hideWhenFullscreen": false,
+ "passWhenFullscreen": false,
+ "overTaskbar": true,
+ "hideFromCapture": false,
+ "clickThrough": false,
+ "language": "zh",
+ "user": "肆伍肆",
+ "mic": false,
+ "voice": {
+  "enabled": false,
+  "ready": false,
+  "detail": "识别服务已停止，当前无法语音输入",
+  "hint": "按住 鼠标侧键 4 说话，松开即发送",
+  "mode": "hold",
+  "key": "M4"
+ },
+ "micDevice": "",
+ "status": null,
+ "statusBubble": true,
+ "saidBubbles": true,
+ "saidBubbleHoldSec": 0,
+ "bot": {
+  "name": "大肥鱼",
+  "controls": true,
+  "buttons": {
+   "pause": true,
+   "settings": true,
+   "dress": true,
+   "worlds": true,
+   "quit": true,
+   "chat": true
+  },
+  "imagesSeen": true,
+  "textMax": {
+   "box": 500,
+   "chat": 4000
+  },
+  "paused": false,
+  "quitLabel": "退出应用",
+  "quitPrompt": "退出应用?"
+ }
+}

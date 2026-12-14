@@ -1,0 +1,1953 @@
+[
+  {
+    "id": "coo",
+    "base": "/web/coo/",
+    "name": {
+      "zh": "Coo",
+      "en": "Coo"
+    },
+    "thumb": null,
+    "entry": "figure.js",
+    "export": "createCooBody",
+    "model": null,
+    "axes": [
+      {
+        "id": "palette",
+        "name": {
+          "zh": "配色",
+          "zh-Hant": "配色",
+          "en": "Colours",
+          "ja": "カラー",
+          "ko": "색상",
+          "fr": "Couleurs",
+          "de": "Farben",
+          "es-419": "Colores",
+          "pt-BR": "Cores",
+          "it": "Colori",
+          "ru": "Цвета"
+        },
+        "options": [
+          {
+            "id": "mint",
+            "name": {
+              "zh": "薄荷绿",
+              "zh-Hant": "薄荷綠",
+              "en": "Mint",
+              "ja": "ミント",
+              "ko": "민트",
+              "fr": "Menthe",
+              "de": "Minze",
+              "es-419": "Menta",
+              "pt-BR": "Menta",
+              "it": "Menta",
+              "ru": "Мятный"
+            }
+          },
+          {
+            "id": "mono",
+            "name": {
+              "zh": "单色",
+              "zh-Hant": "單色",
+              "en": "Mono",
+              "ja": "モノクロ",
+              "ko": "단색",
+              "fr": "Monochrome",
+              "de": "Monochrom",
+              "es-419": "Monocromo",
+              "pt-BR": "Monocromo",
+              "it": "Monocromo",
+              "ru": "Монохром"
+            }
+          },
+          {
+            "id": "navigator",
+            "name": {
+              "zh": "领航员",
+              "zh-Hant": "領航員",
+              "en": "Navigator",
+              "ja": "ナビゲーター",
+              "ko": "내비게이터",
+              "fr": "Navigateur",
+              "de": "Navigator",
+              "es-419": "Navegante",
+              "pt-BR": "Navegante",
+              "it": "Navigatore",
+              "ru": "Штурман"
+            }
+          },
+          {
+            "id": "claude",
+            "name": {
+              "zh": "克劳德",
+              "zh-Hant": "克勞德",
+              "en": "Claude"
+            }
+          },
+          {
+            "id": "fox",
+            "name": {
+              "zh": "红狐狸",
+              "zh-Hant": "紅狐狸",
+              "en": "Red Fox",
+              "ja": "アカギツネ",
+              "ko": "붉은여우",
+              "fr": "Renard roux",
+              "de": "Rotfuchs",
+              "es-419": "Zorro rojo",
+              "pt-BR": "Raposa-vermelha",
+              "it": "Volpe rossa",
+              "ru": "Рыжая лиса"
+            }
+          },
+          {
+            "id": "purple",
+            "name": {
+              "zh": "虚式茈",
+              "zh-Hant": "虛式茈",
+              "en": "Hollow Purple",
+              "ja": "虚式「茈」",
+              "ko": "허식 「자」",
+              "fr": "Violet creux",
+              "de": "Hohles Violett",
+              "es-419": "Vacío Púrpura",
+              "pt-BR": "Vazio Roxo",
+              "it": "Viola cavo",
+              "ru": "Пустотный фиолетовый"
+            }
+          },
+          {
+            "id": "lemon",
+            "name": {
+              "zh": "柠檬黄",
+              "zh-Hant": "檸檬黃",
+              "en": "Lemon",
+              "ja": "レモン",
+              "ko": "레몬",
+              "fr": "Citron",
+              "de": "Zitrone",
+              "es-419": "Amarillo limón",
+              "pt-BR": "Amarelo-limão",
+              "it": "Limone",
+              "ru": "Лимонный"
+            }
+          },
+          {
+            "id": "lantern",
+            "name": {
+              "zh": "性相：灯",
+              "zh-Hant": "性相：燈",
+              "en": "Principle: Lantern",
+              "ja": "原理：灯",
+              "ko": "원리: 등불",
+              "fr": "Principe : Lanterne",
+              "de": "Prinzip: Laterne",
+              "es-419": "Principio: Linterna",
+              "pt-BR": "Princípio: Lanterna",
+              "it": "Principio: Lanterna",
+              "ru": "Принцип: Фонарь"
+            }
+          },
+          {
+            "id": "grail",
+            "name": {
+              "zh": "性相：杯",
+              "zh-Hant": "性相：杯",
+              "en": "Principle: Grail",
+              "ja": "原理：杯",
+              "ko": "원리: 성배",
+              "fr": "Principe : Graal",
+              "de": "Prinzip: Gral",
+              "es-419": "Principio: Grial",
+              "pt-BR": "Princípio: Graal",
+              "it": "Principio: Graal",
+              "ru": "Принцип: Чаша"
+            }
+          },
+          {
+            "id": "forge",
+            "name": {
+              "zh": "性相：铸",
+              "zh-Hant": "性相：鑄",
+              "en": "Principle: Forge",
+              "ja": "原理：炉",
+              "ko": "원리: 대장간",
+              "fr": "Principe : Forge",
+              "de": "Prinzip: Schmiede",
+              "es-419": "Principio: Forja",
+              "pt-BR": "Princípio: Forja",
+              "it": "Principio: Forgia",
+              "ru": "Принцип: Кузня"
+            }
+          },
+          {
+            "id": "heart",
+            "name": {
+              "zh": "性相：心",
+              "zh-Hant": "性相：心",
+              "en": "Principle: Heart",
+              "ja": "原理：心",
+              "ko": "원리: 심장",
+              "fr": "Principe : Cœur",
+              "de": "Prinzip: Herz",
+              "es-419": "Principio: Corazón",
+              "pt-BR": "Princípio: Coração",
+              "it": "Principio: Cuore",
+              "ru": "Принцип: Сердце"
+            }
+          },
+          {
+            "id": "winter",
+            "name": {
+              "zh": "性相：冬",
+              "zh-Hant": "性相：冬",
+              "en": "Principle: Winter",
+              "ja": "原理：冬",
+              "ko": "원리: 겨울",
+              "fr": "Principe : Hiver",
+              "de": "Prinzip: Winter",
+              "es-419": "Principio: Invierno",
+              "pt-BR": "Princípio: Inverno",
+              "it": "Principio: Inverno",
+              "ru": "Принцип: Зима"
+            }
+          },
+          {
+            "id": "naicoo",
+            "name": {
+              "zh": "奶Coo",
+              "zh-Hant": "奶Coo",
+              "en": "Nai Coo"
+            }
+          }
+        ]
+      },
+      {
+        "id": "head",
+        "name": {
+          "zh": "头顶",
+          "zh-Hant": "頭頂",
+          "en": "Head",
+          "ja": "頭",
+          "ko": "머리",
+          "fr": "Tête",
+          "de": "Kopf",
+          "es-419": "Cabeza",
+          "pt-BR": "Cabeça",
+          "it": "Testa",
+          "ru": "Голова"
+        },
+        "options": [
+          {
+            "id": "none",
+            "name": {
+              "zh": "无",
+              "zh-Hant": "無",
+              "en": "None",
+              "ja": "なし",
+              "ko": "없음",
+              "fr": "Aucun",
+              "de": "Keine",
+              "es-419": "Ninguno",
+              "pt-BR": "Nenhum",
+              "it": "Nessuno",
+              "ru": "Нет"
+            }
+          },
+          {
+            "id": "cat",
+            "name": {
+              "zh": "猫耳",
+              "zh-Hant": "貓耳",
+              "en": "Cat ears",
+              "ja": "猫耳",
+              "ko": "고양이 귀",
+              "fr": "Oreilles de chat",
+              "de": "Katzenohren",
+              "es-419": "Orejas de gato",
+              "pt-BR": "Orelhas de gato",
+              "it": "Orecchie da gatto",
+              "ru": "Кошачьи ушки"
+            }
+          },
+          {
+            "id": "bear",
+            "name": {
+              "zh": "熊耳",
+              "zh-Hant": "熊耳",
+              "en": "Bear ears",
+              "ja": "クマ耳",
+              "ko": "곰 귀",
+              "fr": "Oreilles d'ours",
+              "de": "Bärenohren",
+              "es-419": "Orejas de oso",
+              "pt-BR": "Orelhas de urso",
+              "it": "Orecchie da orso",
+              "ru": "Медвежьи ушки"
+            }
+          },
+          {
+            "id": "bunny",
+            "name": {
+              "zh": "兔耳",
+              "zh-Hant": "兔耳",
+              "en": "Bunny ears",
+              "ja": "うさ耳",
+              "ko": "토끼 귀",
+              "fr": "Oreilles de lapin",
+              "de": "Hasenohren",
+              "es-419": "Orejas de conejo",
+              "pt-BR": "Orelhas de coelho",
+              "it": "Orecchie da coniglio",
+              "ru": "Заячьи ушки"
+            }
+          },
+          {
+            "id": "antenna",
+            "name": {
+              "zh": "天线",
+              "zh-Hant": "天線",
+              "en": "Antenna",
+              "ja": "アンテナ",
+              "ko": "안테나",
+              "fr": "Antenne",
+              "de": "Antenne",
+              "es-419": "Antena",
+              "pt-BR": "Antena",
+              "it": "Antenna",
+              "ru": "Антенна"
+            }
+          },
+          {
+            "id": "halo",
+            "name": {
+              "zh": "光环",
+              "zh-Hant": "光環",
+              "en": "Halo",
+              "ja": "天使の輪",
+              "ko": "천사 고리",
+              "fr": "Auréole",
+              "de": "Heiligenschein",
+              "es-419": "Aureola",
+              "pt-BR": "Auréola",
+              "it": "Aureola",
+              "ru": "Нимб"
+            }
+          },
+          {
+            "id": "tophat",
+            "name": {
+              "zh": "礼帽",
+              "zh-Hant": "禮帽",
+              "en": "Top hat",
+              "ja": "シルクハット",
+              "ko": "실크햇",
+              "fr": "Haut-de-forme",
+              "de": "Zylinder",
+              "es-419": "Sombrero de copa",
+              "pt-BR": "Cartola",
+              "it": "Cilindro",
+              "ru": "Цилиндр"
+            }
+          },
+          {
+            "id": "party",
+            "name": {
+              "zh": "派对帽",
+              "zh-Hant": "派對帽",
+              "en": "Party hat",
+              "ja": "パーティー帽",
+              "ko": "파티 모자",
+              "fr": "Chapeau de fête",
+              "de": "Partyhut",
+              "es-419": "Gorro de fiesta",
+              "pt-BR": "Chapéu de festa",
+              "it": "Cappellino da festa",
+              "ru": "Праздничный колпак"
+            }
+          },
+          {
+            "id": "sailor",
+            "name": {
+              "zh": "水手帽",
+              "zh-Hant": "水手帽",
+              "en": "Sailor cap",
+              "ja": "セーラー帽",
+              "ko": "세일러 모자",
+              "fr": "Bonnet de marin",
+              "de": "Matrosenmütze",
+              "es-419": "Gorro de marinero",
+              "pt-BR": "Chapéu de marinheiro",
+              "it": "Berretto da marinaio",
+              "ru": "Бескозырка"
+            }
+          }
+        ]
+      },
+      {
+        "id": "side",
+        "name": {
+          "zh": "耳侧配件",
+          "zh-Hant": "耳側配件",
+          "en": "Side",
+          "ja": "耳元",
+          "ko": "귀 장식",
+          "fr": "Oreilles",
+          "de": "Ohren",
+          "es-419": "Orejas",
+          "pt-BR": "Orelhas",
+          "it": "Orecchie",
+          "ru": "Уши"
+        },
+        "options": [
+          {
+            "id": "none",
+            "name": {
+              "zh": "无",
+              "zh-Hant": "無",
+              "en": "None",
+              "ja": "なし",
+              "ko": "없음",
+              "fr": "Aucun",
+              "de": "Keine",
+              "es-419": "Ninguno",
+              "pt-BR": "Nenhum",
+              "it": "Nessuno",
+              "ru": "Нет"
+            }
+          },
+          {
+            "id": "headphones",
+            "name": {
+              "zh": "耳机",
+              "zh-Hant": "耳機",
+              "en": "Headphones",
+              "ja": "ヘッドホン",
+              "ko": "헤드폰",
+              "fr": "Casque",
+              "de": "Kopfhörer",
+              "es-419": "Audífonos",
+              "pt-BR": "Fones de ouvido",
+              "it": "Cuffie",
+              "ru": "Наушники"
+            }
+          },
+          {
+            "id": "feather",
+            "name": {
+              "zh": "耳羽",
+              "zh-Hant": "耳羽",
+              "en": "Feather",
+              "ja": "羽根飾り",
+              "ko": "깃털",
+              "fr": "Plume",
+              "de": "Feder",
+              "es-419": "Pluma",
+              "pt-BR": "Pena",
+              "it": "Piuma",
+              "ru": "Перо"
+            }
+          },
+          {
+            "id": "earring",
+            "name": {
+              "zh": "耳环",
+              "zh-Hant": "耳環",
+              "en": "Earring",
+              "ja": "イヤリング",
+              "ko": "귀걸이",
+              "fr": "Boucle d'oreille",
+              "de": "Ohrring",
+              "es-419": "Arete",
+              "pt-BR": "Brinco",
+              "it": "Orecchino",
+              "ru": "Серьга"
+            }
+          },
+          {
+            "id": "clip",
+            "name": {
+              "zh": "发夹",
+              "zh-Hant": "髮夾",
+              "en": "Hair clip",
+              "ja": "ヘアピン",
+              "ko": "머리핀",
+              "fr": "Barrette",
+              "de": "Haarspange",
+              "es-419": "Pasador",
+              "pt-BR": "Presilha",
+              "it": "Fermaglio",
+              "ru": "Заколка"
+            }
+          },
+          {
+            "id": "bow",
+            "name": {
+              "zh": "蝴蝶结",
+              "zh-Hant": "蝴蝶結",
+              "en": "Bow",
+              "ja": "リボン",
+              "ko": "리본",
+              "fr": "Nœud",
+              "de": "Schleife",
+              "es-419": "Moño",
+              "pt-BR": "Laço",
+              "it": "Fiocco",
+              "ru": "Бантик"
+            }
+          }
+        ]
+      },
+      {
+        "id": "glasses",
+        "name": {
+          "zh": "眼镜",
+          "zh-Hant": "眼鏡",
+          "en": "Glasses",
+          "ja": "メガネ",
+          "ko": "안경",
+          "fr": "Lunettes",
+          "de": "Brille",
+          "es-419": "Lentes",
+          "pt-BR": "Óculos",
+          "it": "Occhiali",
+          "ru": "Очки"
+        },
+        "options": [
+          {
+            "id": "none",
+            "name": {
+              "zh": "无",
+              "zh-Hant": "無",
+              "en": "None",
+              "ja": "なし",
+              "ko": "없음",
+              "fr": "Aucun",
+              "de": "Keine",
+              "es-419": "Ninguno",
+              "pt-BR": "Nenhum",
+              "it": "Nessuno",
+              "ru": "Нет"
+            }
+          },
+          {
+            "id": "round",
+            "name": {
+              "zh": "圆框",
+              "zh-Hant": "圓框",
+              "en": "Round",
+              "ja": "丸メガネ",
+              "ko": "둥근 안경",
+              "fr": "Rondes",
+              "de": "Rund",
+              "es-419": "Redondos",
+              "pt-BR": "Redondos",
+              "it": "Tondi",
+              "ru": "Круглые"
+            }
+          },
+          {
+            "id": "square",
+            "name": {
+              "zh": "方框",
+              "zh-Hant": "方框",
+              "en": "Square",
+              "ja": "四角メガネ",
+              "ko": "사각 안경",
+              "fr": "Carrées",
+              "de": "Eckig",
+              "es-419": "Cuadrados",
+              "pt-BR": "Quadrados",
+              "it": "Squadrati",
+              "ru": "Квадратные"
+            }
+          },
+          {
+            "id": "monocle",
+            "name": {
+              "zh": "单片镜",
+              "zh-Hant": "單片鏡",
+              "en": "Monocle",
+              "ja": "モノクル",
+              "ko": "모노클",
+              "fr": "Monocle",
+              "de": "Monokel",
+              "es-419": "Monóculo",
+              "pt-BR": "Monóculo",
+              "it": "Monocolo",
+              "ru": "Монокль"
+            }
+          }
+        ]
+      },
+      {
+        "id": "neck",
+        "name": {
+          "zh": "颈饰",
+          "zh-Hant": "頸飾",
+          "en": "Neck",
+          "ja": "首元",
+          "ko": "목 장식",
+          "fr": "Cou",
+          "de": "Hals",
+          "es-419": "Cuello",
+          "pt-BR": "Pescoço",
+          "it": "Collo",
+          "ru": "Шея"
+        },
+        "options": [
+          {
+            "id": "none",
+            "name": {
+              "zh": "无",
+              "zh-Hant": "無",
+              "en": "None",
+              "ja": "なし",
+              "ko": "없음",
+              "fr": "Aucun",
+              "de": "Keine",
+              "es-419": "Ninguno",
+              "pt-BR": "Nenhum",
+              "it": "Nessuno",
+              "ru": "Нет"
+            }
+          },
+          {
+            "id": "bowtie",
+            "name": {
+              "zh": "领结",
+              "zh-Hant": "領結",
+              "en": "Bow tie",
+              "ja": "蝶ネクタイ",
+              "ko": "나비넥타이",
+              "fr": "Nœud papillon",
+              "de": "Fliege",
+              "es-419": "Corbata de moño",
+              "pt-BR": "Gravata-borboleta",
+              "it": "Papillon",
+              "ru": "Галстук-бабочка"
+            }
+          },
+          {
+            "id": "bell",
+            "name": {
+              "zh": "铃铛",
+              "zh-Hant": "鈴鐺",
+              "en": "Bell",
+              "ja": "鈴",
+              "ko": "방울",
+              "fr": "Clochette",
+              "de": "Glöckchen",
+              "es-419": "Cascabel",
+              "pt-BR": "Sininho",
+              "it": "Campanellino",
+              "ru": "Колокольчик"
+            }
+          },
+          {
+            "id": "scarf",
+            "name": {
+              "zh": "围巾",
+              "zh-Hant": "圍巾",
+              "en": "Scarf",
+              "ja": "マフラー",
+              "ko": "목도리",
+              "fr": "Écharpe",
+              "de": "Schal",
+              "es-419": "Bufanda",
+              "pt-BR": "Cachecol",
+              "it": "Sciarpa",
+              "ru": "Шарф"
+            }
+          }
+        ]
+      }
+    ],
+    "presets": [],
+    "vocab": [
+      {
+        "id": "neutral",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "happy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "wink",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "love",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "shy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "surprised",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "angry",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "sad",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "sleepy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "thinking",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "smug",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "pout",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "worried",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "determined",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "flustered",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "scared",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "excited",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "cry",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "confused",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "stand",
+        "kind": "motion",
+        "seconds": 1.2
+      },
+      {
+        "id": "jump",
+        "kind": "motion",
+        "seconds": 1.2
+      },
+      {
+        "id": "hop",
+        "kind": "motion",
+        "seconds": 0.9
+      },
+      {
+        "id": "look",
+        "kind": "motion",
+        "seconds": 2.7
+      },
+      {
+        "id": "turn",
+        "kind": "motion",
+        "seconds": 0.4
+      },
+      {
+        "id": "nod",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "shake",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "spin",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "sit",
+        "kind": "motion",
+        "seconds": 0.8,
+        "lasting": true
+      },
+      {
+        "id": "sleep",
+        "kind": "motion",
+        "seconds": 0.8,
+        "lasting": true
+      },
+      {
+        "id": "dizzy",
+        "kind": "motion",
+        "seconds": 3.2
+      },
+      {
+        "id": "walk",
+        "kind": "motion",
+        "seconds": 12
+      },
+      {
+        "id": "run",
+        "kind": "motion",
+        "seconds": 12
+      },
+      {
+        "id": "wave",
+        "kind": "motion",
+        "seconds": 1.7
+      },
+      {
+        "id": "bow",
+        "kind": "motion",
+        "seconds": 1.7
+      },
+      {
+        "id": "shiver",
+        "kind": "motion",
+        "seconds": 1.9
+      },
+      {
+        "id": "flap",
+        "kind": "motion",
+        "seconds": 1.5
+      },
+      {
+        "id": "dance",
+        "kind": "motion",
+        "seconds": 3.4
+      }
+    ],
+    "sounds": {},
+    "can": {
+      "walk": true
+    },
+    "needs": [],
+    "voice": {
+      "pitch": 1
+    },
+    "effects": {
+      "reach": 0
+    },
+    "intrinsicScale": 1,
+    "bubble": null,
+    "removable": false
+  },
+  {
+    "id": "whale",
+    "base": "/web/whale/",
+    "name": {
+      "zh": "大肥鱼",
+      "zh-Hant": "大肥魚",
+      "en": "DeepSeek Chan",
+      "ja": "DeepSeekちゃん",
+      "ko": "DeepSeek 쨩",
+      "fr": "DeepSeek Chan",
+      "de": "DeepSeek Chan",
+      "es-419": "DeepSeek Chan",
+      "pt-BR": "DeepSeek Chan",
+      "it": "DeepSeek Chan",
+      "ru": "DeepSeek-тян"
+    },
+    "thumb": "thumbs/deepseek.png",
+    "entry": "figure.js",
+    "export": "createWhaleBody",
+    "model": "model.json",
+    "axes": [
+      {
+        "id": "scheme",
+        "name": {
+          "zh": "配色",
+          "zh-Hant": "配色",
+          "en": "Colours",
+          "ja": "カラー",
+          "ko": "색상",
+          "fr": "Couleurs",
+          "de": "Farben",
+          "es-419": "Colores",
+          "pt-BR": "Cores",
+          "it": "Colori",
+          "ru": "Цвета"
+        },
+        "options": [
+          {
+            "id": "deepseek",
+            "name": {
+              "zh": "DeepSeek",
+              "en": "DeepSeek"
+            },
+            "thumb": "thumbs/deepseek.png",
+            "accent": "#4D6BFE"
+          },
+          {
+            "id": "harness",
+            "name": {
+              "zh": "DeepSeek Harness",
+              "en": "DeepSeek Harness"
+            },
+            "thumb": "thumbs/harness.png",
+            "accent": "#555555"
+          },
+          {
+            "id": "chatgpt",
+            "name": {
+              "zh": "ChatGPT",
+              "en": "ChatGPT"
+            },
+            "thumb": "thumbs/chatgpt.png",
+            "accent": "#303030"
+          },
+          {
+            "id": "claude",
+            "name": {
+              "zh": "Claude",
+              "en": "Claude"
+            },
+            "thumb": "thumbs/claude.png",
+            "accent": "#D97757"
+          },
+          {
+            "id": "gemini",
+            "name": {
+              "zh": "Gemini",
+              "en": "Gemini"
+            },
+            "thumb": "thumbs/gemini.png",
+            "accent": "#4285F4"
+          },
+          {
+            "id": "qwen",
+            "name": {
+              "zh": "千问",
+              "zh-Hant": "千問",
+              "en": "Qwen"
+            },
+            "thumb": "thumbs/qwen.png",
+            "accent": "#7F69F0"
+          },
+          {
+            "id": "kimi",
+            "name": {
+              "zh": "Kimi",
+              "en": "Kimi"
+            },
+            "thumb": "thumbs/kimi.png",
+            "accent": "#007CFF"
+          },
+          {
+            "id": "minimax",
+            "name": {
+              "zh": "MiniMax",
+              "en": "MiniMax"
+            },
+            "thumb": "thumbs/minimax.png",
+            "accent": "#D92D7A"
+          }
+        ]
+      },
+      {
+        "id": "outfit",
+        "name": {
+          "zh": "服装",
+          "zh-Hant": "服裝",
+          "en": "Outfit",
+          "ja": "衣装",
+          "ko": "의상",
+          "fr": "Tenue",
+          "de": "Outfit",
+          "es-419": "Atuendo",
+          "pt-BR": "Roupa",
+          "it": "Outfit",
+          "ru": "Наряд"
+        },
+        "options": [
+          {
+            "id": "maid",
+            "name": {
+              "zh": "女仆装",
+              "zh-Hant": "女僕裝",
+              "en": "Maid dress",
+              "ja": "メイド服",
+              "ko": "메이드복",
+              "fr": "Robe de soubrette",
+              "de": "Dienstmädchenkleid",
+              "es-419": "Vestido de sirvienta",
+              "pt-BR": "Vestido de empregada",
+              "it": "Abito da cameriera",
+              "ru": "Платье горничной"
+            },
+            "thumb": "thumbs/maid.png"
+          },
+          {
+            "id": "cape",
+            "name": {
+              "zh": "冬装",
+              "zh-Hant": "冬裝",
+              "en": "Winter outfit",
+              "ja": "冬服",
+              "ko": "겨울옷",
+              "fr": "Tenue d'hiver",
+              "de": "Winteroutfit",
+              "es-419": "Ropa de invierno",
+              "pt-BR": "Roupa de inverno",
+              "it": "Abito invernale",
+              "ru": "Зимний наряд"
+            },
+            "thumb": "thumbs/cape.png"
+          },
+          {
+            "id": "crew",
+            "name": {
+              "zh": "店员装",
+              "zh-Hant": "店員裝",
+              "en": "Crew uniform",
+              "ja": "店員の制服",
+              "ko": "점원 유니폼",
+              "fr": "Uniforme d'équipière",
+              "de": "Crew-Uniform",
+              "es-419": "Uniforme de empleada",
+              "pt-BR": "Uniforme de atendente",
+              "it": "Divisa da commessa",
+              "ru": "Форма сотрудницы"
+            },
+            "thumb": "thumbs/crew.png"
+          }
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "id": "deepseek",
+        "pick": {
+          "scheme": "deepseek",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "DeepSeek",
+          "en": "DeepSeek"
+        },
+        "accent": "#4D6BFE",
+        "console": {
+          "light": {
+            "a": "#4562f5",
+            "a2": "#7b90fe",
+            "on": "#ffffff",
+            "t": "#3550d6",
+            "c3": "#8ea0c8",
+            "c4": "#8a8a90"
+          },
+          "dark": {
+            "a": "#7b93ff",
+            "a2": "#a3b3ff",
+            "on": "#0d1640",
+            "t": "#9aabff",
+            "c3": "#8ea0c8",
+            "c4": "#9a9aa0"
+          }
+        }
+      },
+      {
+        "id": "harness",
+        "pick": {
+          "scheme": "harness",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "DeepSeek Harness",
+          "en": "DeepSeek Harness"
+        },
+        "accent": "#555555",
+        "console": {
+          "light": {
+            "a": "#3f3f44",
+            "a2": "#4d6bfe",
+            "on": "#ffffff",
+            "t": "#2e2e33",
+            "c3": "#7b7b82",
+            "c4": "#a6a6ac"
+          },
+          "dark": {
+            "a": "#d2d2d7",
+            "a2": "#7b93ff",
+            "on": "#151518",
+            "t": "#c8c8cd",
+            "c3": "#8c8c93",
+            "c4": "#64646a"
+          }
+        }
+      },
+      {
+        "id": "chatgpt",
+        "pick": {
+          "scheme": "chatgpt",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "ChatGPT",
+          "en": "ChatGPT"
+        },
+        "accent": "#303030",
+        "console": {
+          "light": {
+            "a": "#2f2f2f",
+            "a2": "#8e8ea0",
+            "on": "#ffffff",
+            "t": "#202123",
+            "c3": "#10a37f",
+            "c4": "#b4b4c0"
+          },
+          "dark": {
+            "a": "#ececf1",
+            "a2": "#a9a9b8",
+            "on": "#202123",
+            "t": "#d9d9e3",
+            "c3": "#19c37d",
+            "c4": "#6e6e80"
+          }
+        }
+      },
+      {
+        "id": "claude",
+        "pick": {
+          "scheme": "claude",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "Claude",
+          "en": "Claude"
+        },
+        "accent": "#D97757",
+        "console": {
+          "light": {
+            "a": "#d97757",
+            "a2": "#c2928a",
+            "on": "#1f0f08",
+            "t": "#a84e2f",
+            "c3": "#7b7974",
+            "c4": "#c6a58c"
+          },
+          "dark": {
+            "a": "#e08a6c",
+            "a2": "#d9a497",
+            "on": "#1f0f08",
+            "t": "#eba287",
+            "c3": "#97958d",
+            "c4": "#c6a58c"
+          }
+        }
+      },
+      {
+        "id": "gemini",
+        "pick": {
+          "scheme": "gemini",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "Gemini",
+          "en": "Gemini"
+        },
+        "accent": "#4285F4",
+        "console": {
+          "light": {
+            "a": "#1a73e8",
+            "a2": "#34a853",
+            "on": "#ffffff",
+            "t": "#1a5fd0",
+            "c3": "#ea4335",
+            "c4": "#f9ab00"
+          },
+          "dark": {
+            "a": "#8ab4f8",
+            "a2": "#81c995",
+            "on": "#0b1a33",
+            "t": "#8ab4f8",
+            "c3": "#f28b82",
+            "c4": "#fdd663"
+          }
+        }
+      },
+      {
+        "id": "qwen",
+        "pick": {
+          "scheme": "qwen",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "千问",
+          "zh-Hant": "千問",
+          "en": "Qwen"
+        },
+        "accent": "#7F69F0",
+        "console": {
+          "light": {
+            "a": "#7560ea",
+            "a2": "#a294f5",
+            "on": "#ffffff",
+            "t": "#5b45d0",
+            "c3": "#b8a9e8",
+            "c4": "#8a8a90"
+          },
+          "dark": {
+            "a": "#a596ff",
+            "a2": "#c2b8ff",
+            "on": "#1a1240",
+            "t": "#b3a6ff",
+            "c3": "#8f82c9",
+            "c4": "#9a9aa0"
+          }
+        }
+      },
+      {
+        "id": "kimi",
+        "pick": {
+          "scheme": "kimi",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "Kimi",
+          "en": "Kimi"
+        },
+        "accent": "#007CFF",
+        "console": {
+          "light": {
+            "a": "#0072ea",
+            "a2": "#1b1b1f",
+            "on": "#ffffff",
+            "t": "#0062cc",
+            "c3": "#6fa8e8",
+            "c4": "#8a8a90"
+          },
+          "dark": {
+            "a": "#4da3ff",
+            "a2": "#9ccaff",
+            "on": "#001a38",
+            "t": "#6fb3ff",
+            "c3": "#d0d0d4",
+            "c4": "#6a8fb8"
+          }
+        }
+      },
+      {
+        "id": "minimax",
+        "pick": {
+          "scheme": "minimax",
+          "outfit": "maid"
+        },
+        "name": {
+          "zh": "MiniMax",
+          "en": "MiniMax"
+        },
+        "accent": "#D92D7A",
+        "console": {
+          "light": {
+            "a": "#d92d7a",
+            "a2": "#f2762e",
+            "on": "#ffffff",
+            "t": "#b51f62",
+            "c3": "#e8a0c0",
+            "c4": "#8a8a90"
+          },
+          "dark": {
+            "a": "#f0619e",
+            "a2": "#ff9a5c",
+            "on": "#2a0617",
+            "t": "#f58ab6",
+            "c3": "#c97aa0",
+            "c4": "#9a9aa0"
+          }
+        }
+      }
+    ],
+    "vocab": [
+      {
+        "id": "neutral",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "happy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "wink",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "love",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "shy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "surprised",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "angry",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "sad",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "sleepy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "thinking",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "smug",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "pout",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "worried",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "determined",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "flustered",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "scared",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "excited",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "cry",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "confused",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "stand",
+        "kind": "motion",
+        "seconds": 1.2
+      },
+      {
+        "id": "jump",
+        "kind": "motion",
+        "seconds": 1.2
+      },
+      {
+        "id": "hop",
+        "kind": "motion",
+        "seconds": 0.9
+      },
+      {
+        "id": "look",
+        "kind": "motion",
+        "seconds": 2.7
+      },
+      {
+        "id": "turn",
+        "kind": "motion",
+        "seconds": 0.4
+      },
+      {
+        "id": "nod",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "shake",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "spin",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "sit",
+        "kind": "motion",
+        "seconds": 0.8,
+        "lasting": true
+      },
+      {
+        "id": "sleep",
+        "kind": "motion",
+        "seconds": 0.8,
+        "lasting": true
+      },
+      {
+        "id": "dizzy",
+        "kind": "motion",
+        "seconds": 3.2
+      },
+      {
+        "id": "walk",
+        "kind": "motion",
+        "seconds": 12
+      },
+      {
+        "id": "run",
+        "kind": "motion",
+        "seconds": 12
+      },
+      {
+        "id": "wave",
+        "kind": "motion",
+        "seconds": 1.7
+      },
+      {
+        "id": "bow",
+        "kind": "motion",
+        "seconds": 1.7
+      },
+      {
+        "id": "shiver",
+        "kind": "motion",
+        "seconds": 1.9
+      },
+      {
+        "id": "flap",
+        "kind": "motion",
+        "seconds": 1.5
+      },
+      {
+        "id": "dance",
+        "kind": "motion",
+        "seconds": 3.4
+      }
+    ],
+    "sounds": {},
+    "can": {
+      "walk": true
+    },
+    "needs": [],
+    "voice": {
+      "pitch": 1
+    },
+    "effects": {
+      "reach": 0
+    },
+    "intrinsicScale": 1,
+    "bubble": null,
+    "removable": false
+  },
+  {
+    "id": "kitten",
+    "base": "/web/kitten/",
+    "name": {
+      "zh": "哈基米",
+      "zh-Hant": "哈基米",
+      "en": "Gemini Chan",
+      "ja": "Geminiちゃん",
+      "ko": "Gemini 쨩",
+      "fr": "Gemini Chan",
+      "de": "Gemini Chan",
+      "es-419": "Gemini Chan",
+      "pt-BR": "Gemini Chan",
+      "it": "Gemini Chan",
+      "ru": "Gemini-тян"
+    },
+    "thumb": "thumbs/original.png",
+    "entry": "figure.js",
+    "export": "createKittenBody",
+    "model": "model.json",
+    "axes": [
+      {
+        "id": "scheme",
+        "name": {
+          "zh": "配色",
+          "zh-Hant": "配色",
+          "en": "Colours",
+          "ja": "カラー",
+          "ko": "색상",
+          "fr": "Couleurs",
+          "de": "Farben",
+          "es-419": "Colores",
+          "pt-BR": "Cores",
+          "it": "Colori",
+          "ru": "Цвета"
+        },
+        "options": [
+          {
+            "id": "original",
+            "name": {
+              "zh": "原版",
+              "zh-Hant": "原版",
+              "en": "Original",
+              "ja": "オリジナル",
+              "ko": "오리지널",
+              "fr": "Original",
+              "de": "Original",
+              "es-419": "Original",
+              "pt-BR": "Original",
+              "it": "Originale",
+              "ru": "Оригинал"
+            },
+            "thumb": "thumbs/original.png",
+            "accent": "#7b6cf6"
+          },
+          {
+            "id": "deepseek",
+            "name": {
+              "zh": "DeepSeek",
+              "en": "DeepSeek"
+            },
+            "thumb": "thumbs/deepseek.png",
+            "accent": "#4D6BFE"
+          },
+          {
+            "id": "gemini",
+            "name": {
+              "zh": "Gemini",
+              "en": "Gemini"
+            },
+            "thumb": "thumbs/gemini.png",
+            "accent": "#4285F4"
+          },
+          {
+            "id": "claude",
+            "name": {
+              "zh": "Claude",
+              "en": "Claude"
+            },
+            "thumb": "thumbs/claude.png",
+            "accent": "#D97757"
+          },
+          {
+            "id": "chatgpt",
+            "name": {
+              "zh": "ChatGPT",
+              "en": "ChatGPT"
+            },
+            "thumb": "thumbs/chatgpt.png",
+            "accent": "#303030"
+          }
+        ]
+      }
+    ],
+    "presets": [
+      {
+        "id": "original",
+        "pick": {
+          "scheme": "original"
+        },
+        "name": {
+          "zh": "原版",
+          "zh-Hant": "原版",
+          "en": "Original",
+          "ja": "オリジナル",
+          "ko": "오리지널",
+          "fr": "Original",
+          "de": "Original",
+          "es-419": "Original",
+          "pt-BR": "Original",
+          "it": "Originale",
+          "ru": "Оригинал"
+        },
+        "accent": "#7b6cf6",
+        "console": {
+          "light": {
+            "a": "#6a5ae8",
+            "a2": "#9b8ffb",
+            "on": "#ffffff",
+            "t": "#5444c9",
+            "c3": "#a59cd0",
+            "c4": "#8a8a90"
+          },
+          "dark": {
+            "a": "#9d92ff",
+            "a2": "#bdb5ff",
+            "on": "#150f40",
+            "t": "#b3aaff",
+            "c3": "#a59cd0",
+            "c4": "#9a9aa0"
+          }
+        }
+      },
+      {
+        "id": "deepseek",
+        "pick": {
+          "scheme": "deepseek"
+        },
+        "name": {
+          "zh": "DeepSeek",
+          "en": "DeepSeek"
+        },
+        "accent": "#4D6BFE",
+        "console": {
+          "light": {
+            "a": "#4562f5",
+            "a2": "#7b90fe",
+            "on": "#ffffff",
+            "t": "#3550d6",
+            "c3": "#8ea0c8",
+            "c4": "#8a8a90"
+          },
+          "dark": {
+            "a": "#7b93ff",
+            "a2": "#a3b3ff",
+            "on": "#0d1640",
+            "t": "#9aabff",
+            "c3": "#8ea0c8",
+            "c4": "#9a9aa0"
+          }
+        }
+      },
+      {
+        "id": "gemini",
+        "pick": {
+          "scheme": "gemini"
+        },
+        "name": {
+          "zh": "Gemini",
+          "en": "Gemini"
+        },
+        "accent": "#4285F4",
+        "console": {
+          "light": {
+            "a": "#1a73e8",
+            "a2": "#34a853",
+            "on": "#ffffff",
+            "t": "#1a5fd0",
+            "c3": "#ea4335",
+            "c4": "#f9ab00"
+          },
+          "dark": {
+            "a": "#8ab4f8",
+            "a2": "#81c995",
+            "on": "#0b1a33",
+            "t": "#8ab4f8",
+            "c3": "#f28b82",
+            "c4": "#fdd663"
+          }
+        }
+      },
+      {
+        "id": "claude",
+        "pick": {
+          "scheme": "claude"
+        },
+        "name": {
+          "zh": "Claude",
+          "en": "Claude"
+        },
+        "accent": "#D97757",
+        "console": {
+          "light": {
+            "a": "#d97757",
+            "a2": "#c2928a",
+            "on": "#1f0f08",
+            "t": "#a84e2f",
+            "c3": "#7b7974",
+            "c4": "#c6a58c"
+          },
+          "dark": {
+            "a": "#e08a6c",
+            "a2": "#d9a497",
+            "on": "#1f0f08",
+            "t": "#eba287",
+            "c3": "#97958d",
+            "c4": "#c6a58c"
+          }
+        }
+      },
+      {
+        "id": "chatgpt",
+        "pick": {
+          "scheme": "chatgpt"
+        },
+        "name": {
+          "zh": "ChatGPT",
+          "en": "ChatGPT"
+        },
+        "accent": "#303030",
+        "console": {
+          "light": {
+            "a": "#2f2f2f",
+            "a2": "#8e8ea0",
+            "on": "#ffffff",
+            "t": "#202123",
+            "c3": "#10a37f",
+            "c4": "#b4b4c0"
+          },
+          "dark": {
+            "a": "#ececf1",
+            "a2": "#a9a9b8",
+            "on": "#202123",
+            "t": "#d9d9e3",
+            "c3": "#19c37d",
+            "c4": "#6e6e80"
+          }
+        }
+      }
+    ],
+    "vocab": [
+      {
+        "id": "neutral",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "happy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "wink",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "love",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "shy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "surprised",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "angry",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "sad",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "sleepy",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "thinking",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "smug",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "pout",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "worried",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "determined",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "flustered",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "scared",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "excited",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "cry",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "confused",
+        "kind": "expression",
+        "seconds": 0.9
+      },
+      {
+        "id": "stand",
+        "kind": "motion",
+        "seconds": 1.2
+      },
+      {
+        "id": "jump",
+        "kind": "motion",
+        "seconds": 1.2
+      },
+      {
+        "id": "hop",
+        "kind": "motion",
+        "seconds": 0.9
+      },
+      {
+        "id": "look",
+        "kind": "motion",
+        "seconds": 2.7
+      },
+      {
+        "id": "turn",
+        "kind": "motion",
+        "seconds": 0.4
+      },
+      {
+        "id": "nod",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "shake",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "spin",
+        "kind": "motion",
+        "seconds": 0.8
+      },
+      {
+        "id": "sit",
+        "kind": "motion",
+        "seconds": 0.8,
+        "lasting": true
+      },
+      {
+        "id": "sleep",
+        "kind": "motion",
+        "seconds": 0.8,
+        "lasting": true
+      },
+      {
+        "id": "dizzy",
+        "kind": "motion",
+        "seconds": 3.2
+      },
+      {
+        "id": "walk",
+        "kind": "motion",
+        "seconds": 12
+      },
+      {
+        "id": "run",
+        "kind": "motion",
+        "seconds": 12
+      },
+      {
+        "id": "wave",
+        "kind": "motion",
+        "seconds": 1.7
+      },
+      {
+        "id": "bow",
+        "kind": "motion",
+        "seconds": 1.7
+      },
+      {
+        "id": "shiver",
+        "kind": "motion",
+        "seconds": 1.9
+      },
+      {
+        "id": "flap",
+        "kind": "motion",
+        "seconds": 1.5
+      },
+      {
+        "id": "dance",
+        "kind": "motion",
+        "seconds": 3.4
+      }
+    ],
+    "sounds": {},
+    "can": {
+      "walk": true
+    },
+    "needs": [],
+    "voice": {
+      "pitch": 1.04
+    },
+    "effects": {
+      "reach": 0.24
+    },
+    "intrinsicScale": 1,
+    "bubble": null,
+    "removable": false
+  }
+]
