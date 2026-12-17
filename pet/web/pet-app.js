@@ -33,6 +33,44 @@ const host = window.petHost || null;
 const windowKey = host ? new URLSearchParams(location.hash.slice(1)).get('key') : null;
 document.body.classList.add(host ? 'desk' : 'tab');
 
+// 桌宠锁定按钮：只在桌面窗口显示；OBS 假桥会置 __COOP_OBS__，这里不建按钮。
+// 锁定后主窗鼠标穿透、按钮隐藏，由主服务的独立置顶小开关（/pet-lock）接管解锁。
+if (!window.__COOP_OBS__) {
+  const MAIN = 'http://127.0.0.1:7788'; // 主服务固定端口，和 OBS_URL / petserver 一样写死
+  const lockBtn = document.createElement('button');
+  lockBtn.id = 'petlockbtn';
+  lockBtn.type = 'button';
+  lockBtn.title = '锁定桌宠';
+  lockBtn.textContent = '🔓';
+  lockBtn.hidden = true;
+  document.body.appendChild(lockBtn);
+  let petLocked = null;
+  async function refreshPetLock() {
+    try {
+      const r = await (await fetch(`${MAIN}/api/petwindow`)).json();
+      const next = r && r.locked === true;
+      if (next !== petLocked) {
+        petLocked = next;
+        lockBtn.hidden = next; // 锁定时按钮让位给小开关窗
+      }
+    } catch { /* 主服务断着 */ }
+  }
+  lockBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    try {
+      await fetch(`${MAIN}/api/pet/lock`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ locked: true }),
+      });
+      petLocked = true;
+      lockBtn.hidden = true;
+    } catch { /* 忽略 */ }
+  });
+  void refreshPetLock();
+  setInterval(refreshPetLock, 1500);
+}
+
 const stage = $('#stage');
 const bubble = $('#bubble'), menu = $('#menu');
 const tools = $('#tools'), wheel = $('#wheel');
