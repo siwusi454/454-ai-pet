@@ -1,0 +1,657 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>弹幕悬浮层</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    /* 黑体（SimHei）优先，系统没有时退回原字体链 */
+    font-family: "SimHei", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  /* 弹幕文字基准大小（px）：面板 overlay.fontSize 可调，整块用 calc 等比缩放 */
+  :root { --fs: 15px; }
+  #wrap {
+    height: 100%;
+    box-sizing: border-box;
+    padding: 10px 6px 8px 10px;
+    background: rgba(12, 13, 18, .62);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+  }
+  #list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    display: flex;
+    flex-direction: column;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, .22) transparent;
+  }
+  /* 消息不多时也贴着底部排（从下往上堆） */
+  #list::before { content: ''; flex: 1 1 0; }
+  #list::-webkit-scrollbar { width: 5px; }
+  #list::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .22); border-radius: 3px; }
+  body.locked #list::-webkit-scrollbar { width: 0; }
+  body.locked #list { overflow-y: hidden; }
+  /* OBS 浏览器源模式：整块透明，只留气泡本身 */
+  body.obs #wrap { background: transparent; }
+  .item {
+    flex: 0 0 auto;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    padding: 4px 6px;
+  }
+  /* 头像：左上角圆形；真实头像没加载/没有时退回名字首字占位 */
+  .ava {
+    flex: 0 0 auto;
+    width: calc(var(--fs) * 2.4);
+    height: calc(var(--fs) * 2.4);
+    border-radius: 50%;
+    background: #3a3f55;
+    position: relative;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--fs) * 1.1);
+    font-weight: 600;
+    overflow: hidden;
+  }
+  .ava img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .col {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .namerow {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  /* 名字胶囊：底色取平台 App 风格（B站青、抖音紫） */
+  .nickpill {
+    padding: 1px 7px;
+    border-radius: 8px;
+    font-size: calc(var(--fs) * 0.86);
+    font-weight: 600;
+    line-height: 1.35;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .item.bili .nickpill { background: #c9eef0; color: #17323a; }
+  .item.douyin .nickpill { background: #ddd2f5; color: #2c2140; }
+  /* 气泡：宽度随内容，底色按平台 App 气泡色，最多两行 */
+  .bubble {
+    font-size: var(--fs);
+    line-height: 1.4;
+    color: #fff;
+    background: var(--bubble-bg, #6fd6dd);
+    border-radius: 10px;
+    padding: 5px 9px;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .item.bili { --bubble-bg: #6fd6dd; }
+  .item.douyin { --bubble-bg: #8b6fdf; }
+  .item.gift .bubble { color: #ffd76e; }
+  /* 礼物卡片：整卡竖排 = 上行（头像+用户名+牌级+金额徽章）+ 下行橙色渐变赠送条 */
+  .item.giftcard {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(24, 18, 12, .78);
+    border: 1px solid rgba(255, 190, 90, .35);
+  }
+  .giftcard .grow1 {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 9px 5px;
+    min-width: 0;
+  }
+  .giftcard .gname {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: calc(var(--fs) * 0.96);
+    font-weight: 700;
+    color: #ffe3b0;
+  }
+  .giftcard .gprice {
+    margin-left: auto;
+    flex: 0 0 auto;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: #fff;
+    color: #8a4d00;
+    font-size: calc(var(--fs) * 0.82);
+    font-weight: 700;
+    line-height: calc(var(--fs) * 1.4);
+    white-space: nowrap;
+  }
+  .giftcard .gbar {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 9px 5px;
+    background: linear-gradient(90deg, #ffa028, #ff7d00);
+    color: #fff;
+    font-size: calc(var(--fs) * 0.9);
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .nick {
+    font-size: calc(var(--fs) * 0.96);
+    font-weight: 600;
+    line-height: 1.35;
+    word-break: break-word;
+  }
+  /* 粉丝牌等级徽章：用户名右侧的小药丸 */
+  .medal {
+    display: inline-block;
+    flex: 0 0 auto;
+    margin-left: 2px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, .16);
+    color: #fff;
+    font-size: calc(var(--fs) * 0.81);
+    font-weight: 700;
+    line-height: calc(var(--fs) * 1.15);
+    vertical-align: 1px;
+  }
+  /* 进场提示：底部单独一行，30 秒后自动消失，新进场替换旧内容 */
+  #enter-bar {
+    flex: 0 0 auto;
+    margin-top: 6px;
+    padding: 6px 6px 2px;
+    border-top: 1px solid rgba(255, 255, 255, .12);
+    font-size: calc(var(--fs) * 0.92);
+    line-height: 1.4;
+    color: rgba(255, 255, 255, .6);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #enter-bar[hidden] { display: none; }
+  #enter-bar .nick { font-size: calc(var(--fs) * 0.92); }
+  #enter-bar.bili .nick { color: #5fb0ff; }
+  #enter-bar.douyin .nick { color: #ff6b8a; }
+  /* 未锁定时的右上角锁定按钮（锁定时由独立的置顶小窗承担） */
+  #lockbtn {
+    position: fixed;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .28);
+    background: rgba(255, 77, 109, .85);
+    color: #fff;
+    font-size: 13px;
+    font-family: "Segoe UI Emoji", "Microsoft YaHei", system-ui, sans-serif;
+    cursor: pointer;
+    z-index: 20;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+  }
+  #lockbtn:hover { background: rgba(255, 95, 125, .95); }
+  body.locked #lockbtn { display: none; }
+</style>
+</head>
+<body class="locked">
+<div id="wrap"><div id="list"></div><div id="enter-bar" hidden></div></div>
+<button id="lockbtn" type="button" title="锁定悬浮层">🔓</button>
+<script>
+(() => {
+  const qs = new URLSearchParams(location.search);
+  const obsMode = qs.has('obs') ? true : qs.has('desktop') ? false : !window.overlayHost;
+  document.body.classList.toggle('obs', obsMode);
+  const listEl = document.getElementById('list');
+  const enterEl = document.getElementById('enter-bar');
+  const MAX = 50;
+  let all = [];
+  let show = { bili: true, douyin: true, locked: true };
+  let curFs = 0; // 当前文字大小（px）：变化才写 CSS 变量，避免每 1.5s 无谓重排
+
+  function platformClass(p) {
+    return p === 'douyin' ? 'douyin' : 'bili';
+  }
+
+  // 头像缓存：uid -> Promise<URL>（'' = 确认没有）；in-flight 去重，同一 uid 只发一次 /api/avatar
+  const faceCache = new Map();
+
+  function loadFace(uid) {
+    let p = faceCache.get(uid);
+    if (p) return p;
+    p = (async () => {
+      try {
+        const res = await fetch('/api/avatar?uid=' + encodeURIComponent(uid));
+        return String((await res.json()).face || '');
+      } catch {
+        return '';
+      }
+    })();
+    faceCache.set(uid, p);
+    return p;
+  }
+
+  function setFaceImg(ava, face) {
+    const img = document.createElement('img');
+    img.src = face;
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => img.remove()); // 加载失败保留首字占位
+    // 注意不能用 ava.textContent=''（会连 img 一起清掉），只移除占位文字节点
+    img.addEventListener('load', () => {
+      for (const n of [...ava.childNodes]) if (n.nodeType === 3) n.remove();
+    });
+    ava.append(img);
+  }
+
+  // 头像：圆形占位 = 名字首字；抖音帧自带头像 URL 就直接用；
+  // B站有 uid 才去 /api/avatar 拉（抖音 uid 不是 B站 uid，拉不到）
+  function makeAva(it) {
+    const ava = document.createElement('div');
+    ava.className = 'ava';
+    ava.textContent = (it.who || '?').trim().charAt(0) || '?';
+    const direct = typeof it.avatar === 'string' && /^https?:\/\//.test(it.avatar) ? it.avatar : '';
+    if (direct) {
+      setFaceImg(ava, direct);
+      return ava;
+    }
+    const uid = it.platform === 'bili' && it.uid && String(it.uid) !== '0' ? String(it.uid) : '';
+    if (!uid) return ava;
+    void loadFace(uid).then((face) => {
+      if (face) setFaceImg(ava, face);
+    });
+    return ava;
+  }
+
+  // 礼物卡片：只排版面；计数合并由 pushItem/render 的 giftCards 负责
+  function makeGiftCard(it) {
+    const row = document.createElement('div');
+    row.className = 'item giftcard ' + platformClass(it.platform);
+    const r1 = document.createElement('div');
+    r1.className = 'grow1';
+    r1.append(makeAva(it));
+    const name = document.createElement('span');
+    name.className = 'gname';
+    name.textContent = it.who || '匿名';
+    r1.append(name);
+    // 粉丝牌等级：用户名右侧的小徽章（没牌不显示）
+    if (typeof it.medalLevel === 'number' && it.medalLevel > 0) {
+      const medal = document.createElement('span');
+      medal.className = 'medal';
+      medal.textContent = 'LV' + it.medalLevel;
+      r1.append(medal);
+    }
+    // 金额徽章：price 为电池数，÷10 = 元；没有有效金额就不画徽章。
+    // 徽章语义 = 单次金额（取合并窗口首条事件的 price，不随数量累加），
+    // 避免 price 语义（单价还是整单总价）未经真帧确认前重复计费；抓到真帧对账后再定是否改累计。
+    const price = Number(it.gift && it.gift.price);
+    if (Number.isFinite(price) && price > 0) {
+      const pill = document.createElement('span');
+      pill.className = 'gprice';
+      pill.textContent = 'CN¥' + String(Number((price / 10).toFixed(2)));
+      r1.append(pill);
+    }
+    const bar = document.createElement('div');
+    bar.className = 'gbar';
+    bar.append(document.createTextNode('赠送 '));
+    const gname = document.createElement('span');
+    gname.textContent = (it.gift && it.gift.name) || '礼物';
+    bar.append(gname);
+    const count = document.createElement('span');
+    count.className = 'gcount';
+    count.textContent = 'x' + Number((it.gift && it.gift.count) || 1);
+    bar.append(count);
+    row.append(r1, bar);
+    return row;
+  }
+
+  function makeItem(it) {
+    if (it.gift) return makeGiftCard(it);
+    const row = document.createElement('div');
+    row.className = 'item ' + platformClass(it.platform) + (it.kind === 'gift' ? ' gift' : '');
+    row.append(makeAva(it));
+    const col = document.createElement('div');
+    col.className = 'col';
+    const namerow = document.createElement('div');
+    namerow.className = 'namerow';
+    const nick = document.createElement('span');
+    nick.className = 'nickpill';
+    nick.textContent = it.who || '匿名';
+    namerow.append(nick);
+    // 粉丝牌等级：用户名右侧的小徽章（没牌不显示）
+    if (typeof it.medalLevel === 'number' && it.medalLevel > 0) {
+      const medal = document.createElement('span');
+      medal.className = 'medal';
+      medal.textContent = 'LV' + it.medalLevel;
+      namerow.append(medal);
+    }
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    bubble.textContent = it.text || '';
+    col.append(namerow, bubble);
+    row.append(col);
+    return row;
+  }
+
+  function itemEnabled(it) {
+    return it.platform === 'douyin' ? show.douyin : show.bili;
+  }
+
+  function nearBottom(tolerance) {
+    return listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < tolerance;
+  }
+
+  // 跟随状态显式维护：OBS/面板加载即跟底；只有用户手势滚动离开底部才取消跟随。
+  // 不在动画中途量 nearBottom 决定跟随（平滑滚动期间量到的中间距离会误判丢跟随，
+  // 表现为弹幕流一会儿后画面漂停在列表中途）。
+  let follow = true;
+  let scrolling = false; // 平滑滚动进行中
+  let scrollT = 0;
+  let gestureT = 0;
+
+  function scrollToBottom(smooth) {
+    if (smooth) {
+      scrolling = true;
+      listEl.scrollTo({ top: listEl.scrollHeight, behavior: 'smooth' });
+      clearTimeout(scrollT);
+      scrollT = setTimeout(() => { scrolling = false; }, 800); // scrollend 兜底
+    } else {
+      scrolling = false;
+      listEl.scrollTop = listEl.scrollHeight;
+    }
+  }
+
+  function markGesture() {
+    clearTimeout(gestureT);
+    gestureT = setTimeout(() => { follow = nearBottom(70); }, 250);
+  }
+  ['wheel', 'touchmove'].forEach((t) => listEl.addEventListener(t, markGesture, { passive: true }));
+  listEl.addEventListener('pointerdown', markGesture); // 拖滚动条也算手势
+  listEl.addEventListener('scrollend', () => { scrolling = false; });
+
+  // 源尺寸/容器高度变化（OBS 改浏览器源大小、进场条显隐）后重新置底
+  function repin() {
+    if (follow || scrolling) scrollToBottom(false);
+  }
+  window.addEventListener('resize', repin);
+  if (window.ResizeObserver) new ResizeObserver(repin).observe(listEl);
+
+  // 同人同礼物：5 秒滑动窗口内在原卡累加数量（新礼物刷新窗口），过期后同 sender 同礼物视为新卡。
+  // key = uid（缺失退用户名）+ 礼物名；合并只改计数文本，不新增卡。
+  // >>> merge-helpers：DOM-free 纯逻辑，被 src/overlay-merge.test.ts 抽取做单元断言；区间内勿引入 DOM API
+  const GIFT_MERGE_MS = 5000;
+  const giftCards = new Map(); // key -> { el, countEl, count, lastAt }
+
+  function giftKey(it) {
+    const g = it.gift || {};
+    // 匿名 uid '0' 视同无 uid 退用户名，防止不同匿名发送者合并进同一张卡
+    const uid = it.uid && it.uid !== '0' ? it.uid : it.who || '';
+    return `${uid}|${g.name || ''}`;
+  }
+
+  // 纯函数：历史重放按窗口顺序合并，语义与 live 的 pushItem 合并一致；
+  // 合并前克隆礼物事件，不改动 `all` 里的原始事件，重复 render 计数不膨胀
+  function mergeGiftList(items) {
+    const out = [];
+    const last = new Map(); // key -> { item, lastAt }
+    for (const src of items) {
+      if (!src.gift) {
+        out.push(src);
+        continue;
+      }
+      const it = { ...src, gift: { ...src.gift } };
+      const key = giftKey(it);
+      const at = Number(it.at) || 0;
+      const prev = last.get(key);
+      if (prev && at - prev.lastAt < GIFT_MERGE_MS) {
+        prev.item.gift.count = Number(prev.item.gift.count || 1) + Number(it.gift.count || 1);
+        prev.item.at = at;
+        prev.lastAt = at;
+      } else {
+        last.set(key, { item: it, lastAt: at });
+        out.push(it);
+      }
+    }
+    return out;
+  }
+
+  // <<< merge-helpers
+
+  // 窗口时钟与 lastAt 同源（礼物事件 at），避免服务端/客户端时钟差导致误过期
+  function pruneGiftCards(now) {
+    for (const [k, v] of giftCards) if (now - v.lastAt >= GIFT_MERGE_MS) giftCards.delete(k);
+  }
+
+  // 修剪溢出行时同步清掉该行的 giftCards 映射，防止后续同键礼物更新到不可见节点
+  function dropTrimmed() {
+    const gone = listEl.removeChild(listEl.firstChild);
+    for (const [k, v] of giftCards) if (v.el === gone) giftCards.delete(k);
+  }
+
+  function render() {
+    const atBottom = follow || scrolling || nearBottom(12);
+    const keep = listEl.scrollTop;
+    const items = mergeGiftList(all).filter(itemEnabled);
+    listEl.textContent = '';
+    giftCards.clear();
+    for (const it of items) {
+      const row = makeItem(it);
+      listEl.append(row);
+      if (it.gift) {
+        giftCards.set(giftKey(it), {
+          el: row,
+          countEl: row.querySelector('.gcount'),
+          count: Number((it.gift && it.gift.count) || 1),
+          lastAt: Number(it.at) || Date.now(),
+        });
+      }
+    }
+    if (atBottom) scrollToBottom(false);
+    else listEl.scrollTop = keep;
+  }
+
+  function pushItem(it) {
+    all.push(it);
+    if (all.length > MAX) all.splice(0, all.length - MAX);
+    if (!itemEnabled(it)) return;
+    if (it.gift) {
+      // 命中合并窗口：只更新原卡计数；否则新增卡并登记进合并表
+      const key = giftKey(it);
+      const now = Number(it.at) || Date.now();
+      const prev = giftCards.get(key);
+      if (prev && now - prev.lastAt < GIFT_MERGE_MS) {
+        prev.count += Number((it.gift && it.gift.count) || 1);
+        prev.countEl.textContent = 'x' + prev.count;
+        prev.lastAt = now;
+      } else {
+        // 只追加这一条 + 平滑滚到底，形成「新消息把旧消息往上顶」的卷轴效果
+        const row = makeItem(it);
+        listEl.append(row);
+        giftCards.set(key, {
+          el: row,
+          countEl: row.querySelector('.gcount'),
+          count: Number((it.gift && it.gift.count) || 1),
+          lastAt: now,
+        });
+        while (listEl.children.length > MAX) dropTrimmed();
+      }
+      pruneGiftCards(now);
+      if (follow || scrolling) scrollToBottom(true);
+      return;
+    }
+    // 只追加这一条 + 平滑滚到底，形成「新消息把旧消息往上顶」的卷轴效果
+    listEl.append(makeItem(it));
+    while (listEl.children.length > MAX) dropTrimmed();
+    if (follow || scrolling) scrollToBottom(true);
+  }
+
+  // ---- 进场提示：底部一行，停留 30 秒，新进场替换旧的 ----
+  const ENTER_MS = 30000;
+  let enterItem = null;
+  let enterUntil = 0;
+  let enterTimer = null;
+
+  function platformEnabled(p) {
+    return p === 'douyin' ? show.douyin : show.bili;
+  }
+
+  function renderEnter() {
+    // 进场条出现/消失会改变列表高度：先记下是否贴着底部，变化后跟到底，
+    // 避免最新弹幕被进场条挤出可视区（看起来像「进场消息挡住弹幕」）
+    const follow0 = follow || scrolling;
+    if (!enterItem || !platformEnabled(enterItem.platform) || Date.now() >= enterUntil) {
+      enterEl.hidden = true;
+    } else {
+      enterEl.hidden = false;
+      enterEl.className = platformClass(enterItem.platform);
+      enterEl.textContent = '';
+      const nick = document.createElement('span');
+      nick.className = 'nick';
+      nick.textContent = enterItem.who || '匿名';
+      const rest = document.createElement('span');
+      rest.textContent = ' 进入直播间';
+      enterEl.append(nick, rest);
+    }
+    if (follow0) scrollToBottom(false);
+  }
+
+  function showEnter(it) {
+    enterItem = it;
+    enterUntil = Date.now() + ENTER_MS;
+    if (enterTimer) clearTimeout(enterTimer);
+    enterTimer = setTimeout(() => {
+      enterItem = null;
+      enterTimer = null;
+      renderEnter();
+    }, ENTER_MS);
+    renderEnter();
+  }
+
+  // SSE：连上先给最近 50 条（history），之后来一条推一条（danmaku）
+  const es = new EventSource('/api/danmaku/stream');
+  es.addEventListener('history', (e) => {
+    try {
+      const list = JSON.parse(e.data);
+      all = Array.isArray(list) ? list.filter((it) => it && it.kind !== 'enter' && it.kind !== 'care') : [];
+    } catch {
+      all = [];
+    }
+    follow = true; // 历史重放 = 重新加载，恢复跟底
+    render();
+    listEl.scrollTop = listEl.scrollHeight;
+  });
+  es.addEventListener('danmaku', (e) => {
+    try {
+      const it = JSON.parse(e.data);
+      if (it && it.kind === 'enter') showEnter(it);
+      else if (it && it.kind === 'care') return; // 鱼鱼的关心只冒气泡 + 语音，不进悬浮列表
+      else pushItem(it);
+    } catch { /* 坏数据忽略 */ }
+  });
+
+  // 平台开关 + 锁定状态 + 文字大小跟着面板走
+  async function refresh() {
+    try {
+      const c = await (await fetch('/api/config')).json();
+      const o = c.overlay || {};
+      // 文字大小：--fs 驱动整块等比缩放；缺失/非法兜底 15，限幅 8–40 防跑偏
+      const fsVal = Math.min(40, Math.max(8, Math.round(Number(o.fontSize) || 15)));
+      if (fsVal !== curFs) {
+        curFs = fsVal;
+        document.documentElement.style.setProperty('--fs', fsVal + 'px');
+      }
+      const next = {
+        bili: o.bili !== false,
+        douyin: o.douyin !== false,
+        locked: o.locked === true,
+      };
+      const changed = next.bili !== show.bili || next.douyin !== show.douyin || next.locked !== show.locked;
+      if (changed) {
+        show = next;
+        document.body.classList.toggle('locked', show.locked);
+        render();
+        renderEnter();
+      }
+    } catch { /* 服务断着，等下一轮 */ }
+  }
+  void refresh();
+  setInterval(refresh, 1500);
+
+  // 未锁定时右上角的锁定按钮（锁定时由独立的 overlay-lock 小窗接替）
+  const lockBtn = document.getElementById('lockbtn');
+  lockBtn.addEventListener('mousedown', (e) => e.stopPropagation());
+  lockBtn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    try {
+      await fetch('/api/overlay/lock', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ locked: true }),
+      });
+      show.locked = true;
+      document.body.classList.toggle('locked', true);
+    } catch { /* 忽略 */ }
+  });
+
+  // 锁定/解锁改用右上角独立小开关（overlay-lock 小窗）；这里只屏蔽浏览器默认右键菜单
+  document.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+  });
+
+  // 解锁时：左键按住拖动窗口
+  let dragging = false;
+  let lx = 0;
+  let ly = 0;
+  document.addEventListener('mousedown', (e) => {
+    if (e.button !== 0 || show.locked) return;
+    dragging = true;
+    lx = e.screenX;
+    ly = e.screenY;
+    document.body.style.cursor = 'grabbing';
+    e.preventDefault();
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const dx = e.screenX - lx;
+    const dy = e.screenY - ly;
+    if (!dx && !dy) return;
+    lx = e.screenX;
+    ly = e.screenY;
+    if (window.overlayHost) window.overlayHost.drag(dx, dy);
+  });
+  window.addEventListener('mouseup', () => {
+    dragging = false;
+    document.body.style.cursor = '';
+  });
+})();
+</script>
+</body>
+</html>
