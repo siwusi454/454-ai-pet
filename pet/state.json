@@ -1,7 +1,7 @@
 {
  "skin": {
   "figure": "whale",
-  "scheme": "chatgpt",
+  "scheme": "qwen",
   "palette": "mint",
   "head": "none",
   "side": "none",
@@ -61,7 +61,7 @@
  "bubbleSize": 1.6,
  "fontSize": 1.6,
  "bubbleSpeed": 1,
- "sayBubbleHoldSec": 0,
+ "sayBubbleHoldSec": 10,
  "glow": 7,
  "frameRate": 30,
  "lockFrameRate": true,
