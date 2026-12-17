@@ -658,3 +658,29 @@ body.desk .floor{display:none}
   .d-bar.wait i { animation-duration: 1.2s !important; animation-iteration-count: infinite !important; }
   .tool.holding::after { animation-duration: var(--hold, .5s) !important; }
 }
+
+/* 桌宠锁定按钮：OBS 里不画（注入假桥置 __COOP_OBS__，pet-app.js 不建按钮）；
+   no-drag 让按钮在 body 的 drag 区域里仍可点击 */
+#petlockbtn {
+  position: fixed;
+  top: 6px;
+  right: 6px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(255, 77, 109, .85);
+  color: #fff;
+  font-size: 13px;
+  font-family: "Segoe UI Emoji", "Microsoft YaHei", system-ui, sans-serif;
+  cursor: pointer;
+  z-index: 20;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+  -webkit-app-region: no-drag;
+}
+#petlockbtn:hover { background: rgba(255, 95, 125, .95); }
+#petlockbtn[hidden] { display: none; }
