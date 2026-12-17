@@ -13,14 +13,21 @@ import { state } from './state.ts';
 import { fileURLToPath } from 'node:url';
 import { listModels } from './llm.ts';
 import { probeVision } from './vision.ts';
-import { applyUpdate, checkUpdate } from './updater.ts';
+import { applyUpdate, checkUpdate, localVersion } from './updater.ts';
 import { pollQrLogin, startQrLogin, writeCookies } from './login.ts';
 import { cookieFile } from './paths.ts';
+import { loadBiliCookies, fetchBiliFace } from './danmaku.ts';
+import { getFace } from './avatar-cache.ts';
+import { overlayHistory, subscribeOverlay } from './overlay-feed.ts';
 
 /** OBS 浏览器源地址（桌宠服务固定 7799） */
 const OBS_URL = 'http://127.0.0.1:7799/pet-obs';
 
 const PANEL_FILE = fileURLToPath(new URL('./panel.html', import.meta.url));
+const OVERLAY_FILE = fileURLToPath(new URL('./overlay.html', import.meta.url));
+const OVERLAY_LOCK_FILE = fileURLToPath(new URL('./overlay-lock.html', import.meta.url));
+const PET_LOCK_FILE = fileURLToPath(new URL('./pet-lock.html', import.meta.url));
+const SPEECH_FILE = fileURLToPath(new URL('./speech.html', import.meta.url));
 const PORT = 7788;
 
 function json(res: ServerResponse, code: number, body: unknown): void {
@@ -42,6 +49,7 @@ function readBody(req: IncomingMessage): Promise<string> {
 function statusPayload() {
   return {
     ...state,
+    version: localVersion(),
     uptimeSec: Math.round((Date.now() - state.startedAt) / 1000),
     now: Date.now(),
     muteLeftMin: state.muteUntil > Date.now() ? Math.ceil((state.muteUntil - Date.now()) / 60_000) : 0,
@@ -61,6 +69,12 @@ export interface PanelHooks {
   /** 外壳轮询用：桌宠窗口该不该开 */
   petWindow: () => boolean;
 
+  /** 抖音采集窗抓到的 webcast WebSocket 帧（base64），解码在主服务侧 */
+  onDouyinFrame: (b64: string) => void;
+
+  /** 抖音直播流地址（flv），主服务拿它起 ffmpeg 做语音识别 */
+  onDouyinStream: (url: string) => void;
+
   /** 退出整个程序（停桌宠 + 退进程） */
   quit: () => void;
 
@@ -78,13 +92,160 @@ export interface PanelHooks {
 export function startPanel(cfg: AppConfig, hooks: PanelHooks): void {
   /** 扫码登录的轮询 key（同一时间只允许一个登录流程） */
   let loginKey = '';
+  /** 面板点「显示采集窗口」的时间戳；外壳轮询到变化就把隐藏窗 show 出来 */
+  let douyinRevealAt = 0;
   const server = createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', `http://127.0.0.1:${PORT}`);
+    // 桌宠页（7799）跨源调主服务（7788）的锁定接口，浏览器会先发预检
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, {
+        'access-control-allow-origin': '*',
+        'access-control-allow-methods': 'GET,POST,OPTIONS',
+        'access-control-allow-headers': 'content-type',
+        'access-control-max-age': '600',
+      });
+      res.end();
+      return;
+    }
     try {
       if (url.pathname === '/' || url.pathname === '/index.html') {
         const html = readFileSync(PANEL_FILE, 'utf8');
         res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
         res.end(html);
+        return;
+      }
+      // 弹幕悬浮层页面（桌面悬浮窗和 OBS 浏览器源都加载这个地址；和桌宠的 /pet-obs 分开）
+      if (url.pathname === '/danmaku' || url.pathname === '/danmaku.html') {
+        try {
+          const html = readFileSync(OVERLAY_FILE, 'utf8');
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(html);
+        } catch {
+          res.writeHead(404).end('no overlay');
+        }
+        return;
+      }
+      // 悬浮层右上角的锁定/解锁小开关（独立置顶小窗，锁定时也点得到）
+      if (url.pathname === '/overlay-lock' || url.pathname === '/overlay-lock.html') {
+        try {
+          const html = readFileSync(OVERLAY_LOCK_FILE, 'utf8');
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(html);
+        } catch {
+          res.writeHead(404).end('no overlay lock');
+        }
+        return;
+      }
+      // 桌宠锁定/解锁小开关（独立置顶小窗，锁定时也点得到）
+      if (url.pathname === '/pet-lock' || url.pathname === '/pet-lock.html') {
+        try {
+          const html = readFileSync(PET_LOCK_FILE, 'utf8');
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(html);
+        } catch {
+          res.writeHead(404).end('no pet lock');
+        }
+        return;
+      }
+      if (url.pathname === '/api/danmaku/history') {
+        json(res, 200, { items: overlayHistory() });
+        return;
+      }
+      // 观众头像：同源代理 B站 card 接口（带服务端缓存），悬浮层只认这一个地址
+      if (url.pathname === '/api/avatar') {
+        const uid = url.searchParams.get('uid') ?? '';
+        json(res, 200, { face: await getFace(uid, fetchBiliFace) });
+        return;
+      }
+      // 语音播报页（Electron 隐藏窗口加载；用系统语音念弹幕）
+      if (url.pathname === '/speech' || url.pathname === '/speech.html') {
+        try {
+          const html = readFileSync(SPEECH_FILE, 'utf8');
+          res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+          res.end(html);
+        } catch {
+          res.writeHead(404).end('no speech page');
+        }
+        return;
+      }
+      if (url.pathname === '/api/speechwindow') {
+        json(res, 200, { open: cfg.speech?.enabled === true });
+        return;
+      }
+      // 页面（语音播报等）往主日志里报一行，方便排查
+      if (url.pathname === '/api/clientlog' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        log('[client] ' + String(body.msg ?? '').slice(0, 200));
+        json(res, 200, { ok: true });
+        return;
+      }
+      // 弹幕实时推送（SSE）：连上先补最近 50 条，之后来一条推一条
+      if (url.pathname === '/api/danmaku/stream') {
+        res.writeHead(200, {
+          'content-type': 'text/event-stream; charset=utf-8',
+          'cache-control': 'no-cache, no-transform',
+          connection: 'keep-alive',
+          'access-control-allow-origin': '*',
+        });
+        res.write('retry: 2000\n\n');
+        res.write(`event: history\ndata: ${JSON.stringify(overlayHistory())}\n\n`);
+        const unsubscribe = subscribeOverlay((item) => {
+          try {
+            res.write(`event: danmaku\ndata: ${JSON.stringify(item)}\n\n`);
+          } catch {
+            // 连接已断，close 事件会清掉
+          }
+        });
+        const ping = setInterval(() => {
+          try {
+            res.write(': ping\n\n');
+          } catch {
+            // 忽略
+          }
+        }, 15_000);
+        req.on('close', () => {
+          clearInterval(ping);
+          unsubscribe();
+        });
+        return;
+      }
+      if (url.pathname === '/api/overlaywindow') {
+        json(res, 200, {
+          open: cfg.overlay?.enabled === true,
+          locked: cfg.overlay?.locked === true,
+        });
+        return;
+      }
+      if (url.pathname === '/api/overlay/lock' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        const locked = body.locked === true;
+        if (cfg.overlay) cfg.overlay.locked = locked;
+        try {
+          const file = JSON.parse(readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/, ''));
+          file.overlay = { ...(file.overlay ?? {}), locked };
+          writeFileSync(CONFIG_FILE, JSON.stringify(file, null, 2) + '\n', 'utf8');
+        } catch {
+          // 写不进去不影响当前运行
+        }
+        log('[overlay] 锁定状态已切换', { locked });
+        json(res, 200, { ok: true, locked });
+        return;
+      }
+      // 桌宠锁定开关：小开关窗口和桌宠页上的锁定按钮共用（锁定时鼠标点击穿透）
+      if (url.pathname === '/api/pet/lock' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        const locked = body.locked === true;
+        cfg.pet.locked = locked;
+        try {
+          const file = JSON.parse(readFileSync(CONFIG_FILE, 'utf8').replace(/^﻿/, ''));
+          file.pet = { ...(file.pet ?? {}), locked };
+          writeFileSync(CONFIG_FILE, JSON.stringify(file, null, 2) + '\n', 'utf8');
+        } catch {
+          // 写不进去不影响当前运行
+        }
+        log('[pet] 锁定状态已切换', { locked });
+        res.setHeader('access-control-allow-origin', '*');
+        json(res, 200, { ok: true, locked });
         return;
       }
       if (url.pathname === '/api/room' && req.method === 'POST') {
@@ -132,7 +293,32 @@ export function startPanel(cfg: AppConfig, hooks: PanelHooks): void {
         return;
       }
       if (url.pathname === '/api/petwindow') {
-        json(res, 200, { pet: hooks.petWindow() });
+        // locked 给桌面外壳同步点击穿透用；CORS 给桌宠页（7799）轮询用
+        res.setHeader('access-control-allow-origin', '*');
+        json(res, 200, { pet: hooks.petWindow(), locked: cfg.pet.locked === true });
+        return;
+      }
+      // 桌面外壳轮询：要不要开抖音采集窗、采哪个房间
+      if (url.pathname === '/api/douyinwindow') {
+        json(res, 200, { open: cfg.douyin.enabled, webRid: cfg.douyin.webRid, reveal: douyinRevealAt });
+        return;
+      }
+      if (url.pathname === '/api/douyin/show' && req.method === 'POST') {
+        douyinRevealAt = Date.now();
+        json(res, 200, { ok: true });
+        return;
+      }
+      // 壳抓到的抖音弹幕帧（base64）：先收下，解码下个任务接
+      if (url.pathname === '/api/douyin/frame' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        hooks.onDouyinFrame(String(body.b64 ?? ''));
+        json(res, 200, { ok: true });
+        return;
+      }
+      if (url.pathname === '/api/douyin/stream' && req.method === 'POST') {
+        const body = JSON.parse((await readBody(req)) || '{}');
+        hooks.onDouyinStream(String(body.url ?? ''));
+        json(res, 200, { ok: true });
         return;
       }
       if (url.pathname === '/api/reload' && req.method === 'POST') {
@@ -234,6 +420,16 @@ export function startPanel(cfg: AppConfig, hooks: PanelHooks): void {
         }
         return;
       }
+      /** 面板加载时查一下：本机 cookie 文件里账号是否已经生效（有 SESSDATA 就算生效） */
+      if (url.pathname === '/api/login/status' && req.method === 'GET') {
+        let valid = false;
+        try {
+          const cookies = await loadBiliCookies(cookieFile());
+          valid = !!cookies.sessdata;
+        } catch { }
+        json(res, 200, { valid });
+        return;
+      }
       if (url.pathname === '/vendor/qrcode.js') {
         try {
           const js = await readFile(join(dirname(fileURLToPath(import.meta.url)), 'vendor', 'qrcode.js'), 'utf8');
@@ -295,6 +491,11 @@ export function startPanel(cfg: AppConfig, hooks: PanelHooks): void {
             state.modelBaseUrl = parsed.model.baseUrl;
           }
           if (typeof parsed.dryRun === 'boolean') state.dryRun = parsed.dryRun;
+          // 桌宠窗口显隐立刻生效；只关窗口不关服务，OBS 的 /pet-obs 照常可用
+          if (parsed.pet && typeof parsed.pet.enabled === 'boolean') {
+            if (parsed.pet.enabled) hooks.pet.start();
+            else hooks.pet.stop();
+          }
         } catch {
           // 忽略
         }
