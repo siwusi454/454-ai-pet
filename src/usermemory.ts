@@ -7,7 +7,7 @@
  * 昵称被 B 站遮罩（含 ***）的用户不记录。
  * 归档块按天清理：每天第一次启动时删掉 N 天以前的块。
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const RECENT_MAX = 10;
@@ -212,33 +212,6 @@ export function markCleanupToday(wsDir: string): void {
   } catch {
     // 忽略
   }
-}
-
-/** 统计当前用户记忆占用（调试/展示用）。 */
-export function userMemoryStats(wsDir: string): { users: number; blocks: number; kb: number } {
-  const usersRoot = join(wsDir, 'memory', 'users');
-  if (!existsSync(usersRoot)) return { users: 0, blocks: 0, kb: 0 };
-  let users = 0;
-  let blocks = 0;
-  let bytes = 0;
-  for (const n of readdirSync(usersRoot)) {
-    const dir = join(usersRoot, n);
-    try {
-      if (!statSync(dir).isDirectory()) continue;
-    } catch {
-      continue;
-    }
-    users += 1;
-    for (const f of readdirSync(dir)) {
-      try {
-        bytes += statSync(join(dir, f)).size;
-      } catch {
-        // 忽略
-      }
-      if (/^block-/.test(f)) blocks += 1;
-    }
-  }
-  return { users, blocks, kb: Math.round(bytes / 1024) };
 }
 
 // ---------------------------------------------------------------- 读（回复时用）
