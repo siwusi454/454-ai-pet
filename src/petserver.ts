@@ -17,8 +17,10 @@ import { log, warn } from './log.ts';
 const ROOT = fileURLToPath(new URL('../pet/', import.meta.url));
 
 /** OBS 里的页面没有 petHost，注入一个全 no-op 的假桥，它就会走「桌面模式」画出鱼鱼。 */
-const OBS_SHIM = `<script>(function(){
+export const OBS_SHIM = `<script>(function(){
 var noop=function(){};var asyncNull=async function(){return null;};
+// 桌宠 OBS 标记：pet-app.js 靠它不在 OBS 输出里画锁定按钮
+window.__COOP_OBS__=true;
 window.petHost={clickThrough:noop,focus:noop,grabFocus:noop,releaseFocus:noop,hide:noop,
 hideFromCapture:noop,hideWhenFullscreen:noop,lendClicks:noop,openDress:noop,overlayFrame:noop,
 overTaskbar:noop,passWhenFullscreen:noop,setInteractive:noop,setInputRects:noop,setLanguage:noop,
@@ -27,6 +29,12 @@ onFullscreenThrough:noop,onInputShape:noop,onOverlay:noop,onShown:noop,onWindows
 cursorElsewhere:async function(){return false;},followCursor:asyncNull,portrait:asyncNull,sampleBackdrop:asyncNull};
 document.addEventListener('DOMContentLoaded',function(){try{document.body.classList.add('desk');}catch(e){}});
 })();</script>`;
+
+/** 把 OBS 假桥插在模块脚本之前；抽成纯函数方便测试。 */
+export function withObsShim(html: string, scriptTag: string): string {
+  return html.replace(scriptTag, OBS_SHIM + '\n' + scriptTag);
+}
+
 const PORT = 7799;
 
 const MIME: Record<string, string> = {
@@ -170,10 +178,7 @@ export async function startPetServer(): Promise<PetServer | null> {
     if (path === '/dress-obs') {
       try {
         const html = await readFile(join(ROOT, 'web', 'dress.html'), 'utf8');
-        const injected = html.replace(
-          '<script type="module" src="/web/dress.js"></script>',
-          OBS_SHIM + '\n<script type="module" src="/web/dress.js"></script>',
-        );
+        const injected = withObsShim(html, '<script type="module" src="/web/dress.js"></script>');
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'no-store',
@@ -192,10 +197,7 @@ export async function startPetServer(): Promise<PetServer | null> {
     if (path === '/pet-obs') {
       try {
         const html = await readFile(join(ROOT, 'web', 'pet.html'), 'utf8');
-        const injected = html.replace(
-          '<script type="module" src="/web/pet-app.js"></script>',
-          OBS_SHIM + '\n<script type="module" src="/web/pet-app.js"></script>',
-        );
+        const injected = withObsShim(html, '<script type="module" src="/web/pet-app.js"></script>');
         res.writeHead(200, {
           'content-type': 'text/html; charset=utf-8',
           'cache-control': 'no-store',
