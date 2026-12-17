@@ -1,4 +1,4 @@
-﻿/** 日志 + 内存环形缓冲（面板要读）。 */
+/** 日志 + 内存环形缓冲（面板要读）。 */
 
 export type LogLevel = 'info' | 'warn' | 'error';
 
@@ -50,11 +50,3 @@ export function recentLogs(since = 0, limit = 200): LogEntry[] {
   const list = since > 0 ? buffer.filter((e) => e.at > since) : buffer;
   return list.slice(-limit);
 }
-
-/** 系统内部把自己当作 Logger 用。 */
-export const logger = {
-  debug: () => {},
-  info: (message: string, data?: unknown) => log(message, data),
-  warn: (message: string, data?: unknown) => warn(message, data),
-  error: (message: string, data?: unknown) => error(message, data),
-};
