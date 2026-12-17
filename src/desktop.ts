@@ -65,8 +65,3 @@ export function stopDesktop(): void {
   }
   child = null;
 }
-
-/** 外壳还在不在。 */
-export function desktopRunning(): boolean {
-  return child !== null && !child.killed;
-}
