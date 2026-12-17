@@ -106,18 +106,55 @@ export interface AppConfig {
   /** 桌宠窗口 */
   pet: {
     enabled: boolean;
-    /** simple = 现成立绘（可用）；full = Coopanion 原版形象（开发中） */
-    mode: string;
     /** 显示大小倍数 0.6~2 */
     scale: number;
     /** 位置：right-bottom / right-top / left-bottom / left-top */
     corner: string;
+    /** 锁定：鼠标点击穿透（不能拖动/右键）；由独立置顶小开关或面板解锁 */
+    locked: boolean;
+  };
+  /** 抖音直播间（只读弹幕，回复只冒气泡不发送） */
+  douyin: {
+    enabled: boolean;
+    /** live.douyin.com/<webRid> 里的那个号 */
+    webRid: string;
+  };
+  /** 弹幕悬浮层：桌面悬浮窗 + OBS 浏览器源（http://127.0.0.1:7788/danmaku） */
+  overlay: {
+    /** 显示桌面悬浮窗 */
+    enabled: boolean;
+    /** 显示 B 站弹幕 */
+    bili: boolean;
+    /** 显示抖音弹幕 */
+    douyin: boolean;
+    /** 锁定：鼠标穿透（不能拖动/滚动/右键）；解锁后可操作 */
+    locked: boolean;
+    /** 弹幕文字大小（px）：昵称/粉丝牌/正文/进场条/行高整块等比缩放；默认 15 */
+    fontSize: number;
+  };
+  /** 弹幕语音播报（Electron Web Speech API，用系统自带语音） */
+  speech: {
+    enabled: boolean;
+    /** 播报 B 站弹幕 */
+    bili: boolean;
+    /** 播报抖音弹幕 */
+    douyin: boolean;
+    /** 语速 0.5 ~ 2 */
+    rate: number;
+    /** 音量 0 ~ 1 */
+    volume: number;
+  };
+  /** 时间久了关心：长时间没人说话时，鱼鱼主动说一句（只冒气泡） */
+  idleCare: {
+    enabled: boolean;
+    /** 多久没回复就关心（分钟） */
+    minutes: number;
   };
   /** 数据目录（日志、用户记忆） */
   dataDir: string;
 }
 
-const DEFAULTS: AppConfig = {
+export const DEFAULTS: AppConfig = {
   roomId: 0,
   cookieFile: cookieFile(),
   ffmpegPath: ffmpegPath(),
@@ -231,7 +268,7 @@ const DEFAULTS: AppConfig = {
   roomHistory: [],
   watchIntervalSec: 600,
   dryRun: false,
-  pet: { enabled: true, mode: 'simple', scale: 1, corner: 'right-bottom' },
+  pet: { enabled: true, scale: 1, corner: 'right-bottom', locked: false },
   qq: {
     enabled: false,
     appId: '',
@@ -242,6 +279,10 @@ const DEFAULTS: AppConfig = {
     stickerIndex: stickerIndex(),
     stickerDir: stickerDir(),
   },
+  douyin: { enabled: false, webRid: '' },
+  overlay: { enabled: true, bili: true, douyin: true, locked: false, fontSize: 15 },
+  speech: { enabled: false, bili: true, douyin: true, rate: 1, volume: 1 },
+  idleCare: { enabled: true, minutes: 10 },
   dataDir: join(ROOT, 'workspace'),
 };
 
@@ -254,15 +295,9 @@ function resolvePath(p: string): string {
   if (v.startsWith('/')) return v;
   return join(ROOT, v);
 }
-export function loadConfig(): AppConfig {
-  if (!existsSync(CONFIG_FILE)) {
-    writeFileSync(CONFIG_FILE, JSON.stringify(DEFAULTS, null, 2) + '\n', 'utf8');
-    console.log(`[config] 没找到 config.json，已生成默认配置：${CONFIG_FILE}`);
-    return structuredClone(DEFAULTS);
-  }
-  // 注意：PowerShell 的 Set-Content -Encoding utf8 会写 BOM，JSON.parse 会直接报错，这里先去掉。
-  const raw = JSON.parse(readFileSync(CONFIG_FILE, 'utf8').replace(/^\uFEFF/, '')) as Partial<AppConfig>;
-  const merged: AppConfig = {
+/** 原始配置与默认值合并：pet/overlay 等分段逐字段合并，旧配置缺新字段时兜底默认值。 */
+export function mergeConfig(raw: Partial<AppConfig>): AppConfig {
+  return {
     ...structuredClone(DEFAULTS),
     ...raw,
     model: { ...DEFAULTS.model, ...(raw.model ?? {}) },
@@ -270,7 +305,22 @@ export function loadConfig(): AppConfig {
     ownerNames: Array.isArray(raw.ownerNames) ? raw.ownerNames : DEFAULTS.ownerNames,
     greetUsers: Array.isArray(raw.greetUsers) ? raw.greetUsers : DEFAULTS.greetUsers,
     prompt: { ...DEFAULTS.prompt, ...(raw.prompt ?? {}) },
+    overlay: { ...DEFAULTS.overlay, ...(raw.overlay ?? {}) },
+    pet: { ...DEFAULTS.pet, ...(raw.pet ?? {}) },
+    speech: { ...DEFAULTS.speech, ...(raw.speech ?? {}) },
+    idleCare: { ...DEFAULTS.idleCare, ...(raw.idleCare ?? {}) },
   };
+}
+
+export function loadConfig(): AppConfig {
+  if (!existsSync(CONFIG_FILE)) {
+    writeFileSync(CONFIG_FILE, JSON.stringify(DEFAULTS, null, 2) + '\n', 'utf8');
+    console.log(`[config] 没找到 config.json，已生成默认配置：${CONFIG_FILE}`);
+    return structuredClone(DEFAULTS);
+  }
+  // 注意：PowerShell 的 Set-Content -Encoding utf8 会写 BOM，JSON.parse 会直接报错，这里先去掉。
+  const raw = JSON.parse(readFileSync(CONFIG_FILE, 'utf8').replace(/^﻿/, '')) as Partial<AppConfig>;
+  const merged = mergeConfig(raw);
   // 路径类字段留空 = 用应用自带的默认位置（分发包就是这么用的）
   if (!merged.asrModelDir) merged.asrModelDir = DEFAULTS.asrModelDir;
   if (!merged.ffmpegPath) merged.ffmpegPath = DEFAULTS.ffmpegPath;
