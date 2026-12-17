@@ -118,12 +118,13 @@
   <nav>
     <button class="on" data-page="status"><span class="ic">●</span>状态</button>
     <button data-page="config"><span class="ic">⚙</span>配置</button>
+    <button data-page="danmaku"><span class="ic">▤</span>弹幕显示</button>
     <button data-page="qq"><span class="ic">◍</span>QQ</button>
     <button data-page="pet"><span class="ic">✦</span>桌宠</button>
     <button data-page="logs"><span class="ic">≡</span>日志</button>
   </nav>
   <div class="sidefoot">
-    独立版 v0.1<br />
+    <span id="side-version">独立版 —</span><br />
     <span id="uptime">—</span>
   </div>
 </aside>
@@ -160,19 +161,46 @@
 
     <!-- 配置页 -->
     <div class="page" id="page-config">
-      <div class="block" style="margin-top:0">
-        <h2>B 站登录</h2>
-        <div class="roomrow" style="align-items:flex-start;gap:16px">
-          <div style="text-align:center;width:180px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px dashed #2a2a3a;border-radius:8px;padding:6px">
-            <canvas id="login-qr" width="180" height="180" style="background:#fff;border-radius:8px;display:none"></canvas>
-            <div id="login-tip" class="hint" style="margin-top:8px">点右边按钮，用 B 站 App 扫码</div>
-          </div>
-          <div style="flex:1">
-            <div class="roomrow">
-              <button class="primary" id="login-start">扫码登录</button>
-              <span id="login-phase" class="hint"></span>
+      <div style="display:flex;gap:16px;align-items:flex-start;margin-top:0">
+        <div class="block" style="flex:1;margin-top:0">
+          <h2>B 站登录</h2>
+          <div class="roomrow" style="align-items:flex-start;gap:16px">
+            <div style="text-align:center;width:180px;min-height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;border:1px dashed #2a2a3a;border-radius:8px;padding:6px">
+              <canvas id="login-qr" width="180" height="180" style="background:#fff;border-radius:8px;display:none"></canvas>
+              <div id="login-tip" class="hint" style="margin-top:8px">点右边按钮，用 B 站 App 扫码</div>
             </div>
-            <div class="hint" style="margin-top:8px">登录成功后自动写入 cookie 文件，重启程序生效</div>
+            <div style="flex:1">
+              <div class="roomrow">
+                <button class="primary" id="login-start">扫码登录</button>
+                <span id="login-phase" class="hint"></span>
+              </div>
+              <div class="hint" style="margin-top:8px">登录成功后自动写入 cookie 文件，重启程序生效</div>
+            </div>
+          </div>
+          <div id="biliRoomWrap" style="display:none">
+            <div class="form">
+              <div><label>B 站直播间号</label><input type="number" id="biliRoomId" placeholder="房间号" style="flex:1" /></div>
+              <div><label>历史直播间号</label><select id="biliRoomHistory" style="flex:1"></select></div>
+              <div class="full">
+                <div class="roomrow">
+                  <button class="ghost" id="switchRoom">切换</button>
+                  <div class="hint" id="biliRoomStatus">登录成功后填直播间号</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="block" style="flex:1;margin-top:0">
+          <h2>抖音直播间</h2>
+          <div class="form">
+            <div><label>直播间号</label><input type="text" id="douyinWebRid" placeholder="live.douyin.com/xxxx 里的 xxxx" /></div>
+            <div class="full"><div class="hint" id="douyinStatus">未连接</div></div>
+          </div>
+          <div class="actions">
+            <button class="primary" id="douyin-connect">连接直播间</button>
+            <button class="ghost" id="douyin-disconnect">断开</button>
+            <button class="ghost" id="douyin-showwin">显示采集窗口</button>
+            <span class="hint">窗口是隐藏的；撞上验证页时点这个把它调出来手动过</span>
           </div>
         </div>
       </div>
@@ -180,11 +208,7 @@
         <h2>基础</h2>
         <div class="form">
           <div class="full">
-            <label>直播间（当前房间和历史房间都在这一栏）</label>
             <div class="roomrow">
-              <input type="number" id="roomId" placeholder="房间号" style="flex:1" />
-              <select id="roomHistory" title="选一个就切过去" style="flex:1"></select>
-              <button class="ghost" id="switchRoom">切换</button>
               <label class="inline"><input type="checkbox" id="streamerIsUser" /> 主播就是主人</label>
             </div>
           </div>
@@ -205,7 +229,36 @@
               <button class="ghost" id="model.apply">套用</button>
               <button class="ghost" id="model.saveas">存为新预设</button>
               <button class="ghost" id="model.del">删除</button>
+              <button class="ghost" id="model.addlocal">＋ 添加本地模型</button>
             </div>
+          </div>
+          <div class="full" id="model.addlocalForm" style="display:none">
+            <label>添加本地模型（先「测试连接」，没问题再「保存并套用」）</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px">
+              <div><label>名称</label><input type="text" id="model.ln.name" placeholder="如：本地 Ollama" /></div>
+              <div><label>接口地址</label><input type="text" id="model.ln.baseUrl" placeholder="如 http://127.0.0.1:11434" /></div>
+              <div><label>API Key（本地可留空）</label><input type="text" id="model.ln.apiKey" /></div>
+              <div><label>模型名</label><input type="text" id="model.ln.model" /></div>
+              <div><label>推理强度</label>
+                <select id="model.ln.reasoningEffort">
+                  <option value="none">none（关思考，最快）</option>
+                  <option value="low">low</option>
+                  <option value="medium">medium</option>
+                  <option value="high">high</option>
+                </select>
+              </div>
+              <div><label>最大输出 token</label><input type="number" id="model.ln.maxTokens" value="64" /></div>
+            </div>
+            <div class="roomrow" style="margin-top:8px">
+              <button class="ghost" id="model.ln.fetch" title="用上面填的地址和 Key 拉取可用模型">拉取列表</button>
+            </div>
+            <select id="model.ln.pick" style="display:none;margin-top:6px;width:100%"></select>
+            <div class="roomrow" style="margin-top:10px">
+              <button class="ghost" id="model.ln.test">测试连接</button>
+              <button class="ghost" id="model.ln.save">保存并套用</button>
+              <button class="ghost" id="model.ln.cancel">取消</button>
+            </div>
+            <div class="hint" style="margin-top:8px">协议自动识别，/v1 和 /chat/completions 会自动补。保存后会立即套用为当前模型并测试连接。</div>
           </div>
           <div class="full"><label>接口地址</label><input type="text" id="model.baseUrl" />
             <div class="hint" style="margin-top:6px">支持线上和本地：OpenAI 兼容（DeepSeek / 通义 / 智谱 / Kimi / 硅基流动 / OpenRouter / LM Studio / vLLM）、Claude、Gemini、Azure、Ollama 原生，自动识别协议。<br />填域名就行，/v1 和 /chat/completions 会自动补。</div>
@@ -315,6 +368,45 @@
       </div>
     </div>
 
+    <!-- 弹幕显示页 -->
+    <div class="page" id="page-danmaku">
+      <div class="block" style="margin-top:0">
+        <h2>弹幕悬浮层</h2>
+        <div class="form">
+          <div class="toggle"><input type="checkbox" id="overlay.enabled" /><label style="margin:0">显示桌面悬浮窗（竖长条，解锁后拖动）</label></div>
+          <div class="toggle"><input type="checkbox" id="overlay.bili" /><label style="margin:0">显示 B 站弹幕</label></div>
+          <div class="toggle"><input type="checkbox" id="overlay.douyin" /><label style="margin:0">显示抖音弹幕</label></div>
+          <div class="toggle"><input type="checkbox" id="overlay.locked" /><label style="margin:0">锁定（鼠标穿透、不挡后面窗口；用悬浮框右上角小开关随时锁定/解锁，也可用系统托盘菜单 / Ctrl+Alt+L / 这个勾）</label></div>
+          <div><label>弹幕文字大小（悬浮窗和 OBS 源都会跟着变）</label><input type="range" id="overlay.fontSize" min="12" max="24" step="1" /><span id="overlay.fontSizeVal" class="hint" style="margin-left:8px">15px</span></div>
+          <div class="full"><div class="hint">OBS 浏览器源（单独加一个，不是桌宠那个）：http://127.0.0.1:7788/danmaku</div></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>语音播报</h2>
+        <div class="form">
+          <div class="toggle"><input type="checkbox" id="speech.enabled" /><label style="margin:0">启用弹幕语音播报（用系统语音念弹幕）</label></div>
+          <div class="toggle"><input type="checkbox" id="speech.bili" /><label style="margin:0">播报 B 站弹幕</label></div>
+          <div class="toggle"><input type="checkbox" id="speech.douyin" /><label style="margin:0">播报抖音弹幕</label></div>
+          <div><label>语速</label><input type="range" id="speech.rate" min="0.1" max="5" step="0.1" /></div>
+          <div><label>音调</label><input type="range" id="speech.pitch" min="0" max="2" step="0.1" /></div>
+          <div><label>音量</label><input type="range" id="speech.volume" min="0" max="100" step="10" /></div>
+        </div>
+      </div>
+
+      <div class="block">
+        <h2>时间久了关心</h2>
+        <div class="form">
+          <div class="toggle"><input type="checkbox" id="idleCare.enabled" /><label style="margin:0">太久没人说话时，鱼鱼主动关心一句（只冒气泡 + 语音）</label></div>
+          <div><label>多久没回复就关心（分钟）</label><input type="number" id="idleCare.minutes" min="1" max="120" step="1" style="width:80px" /></div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="save-danmaku">保存配置</button>
+          <button class="ghost" id="reload-danmaku">重新载入</button>
+        </div>
+      </div>
+    </div>
+
     <!-- QQ 页 -->
     <div class="page" id="page-qq">
       <div class="grid">
@@ -360,13 +452,7 @@
       <div class="block">
         <h2>显示</h2>
         <div class="form">
-          <div class="toggle"><input type="checkbox" id="pet.enabled" /><label style="margin:0">启用桌宠窗口</label></div>
-          <div><label>形象</label>
-            <select id="pet.mode">
-              <option value="simple">简易（现成立绘，可用）</option>
-              <option value="full">完整（Coopanion 原版，开发中）</option>
-            </select>
-          </div>
+          <div class="toggle"><input type="checkbox" id="pet.enabled" /><label style="margin:0">显示桌面鱼鱼（关掉后 OBS 里的还在）</label></div>
           <div><label>大小</label>
             <select id="pet.scale">
               <option value="0.8">小（0.8×）</option>
@@ -479,6 +565,7 @@ async function tick(){
   $('pill').classList.toggle('run', !!s.reading);
   $('pillText').textContent = s.dryRun ? '演练中（不发送）' : (s.reading ? '运行中' : '未连接');
   $('uptime').textContent = '已运行 ' + Math.floor(s.uptimeSec / 60) + ' 分钟';
+  if (s.version) $('side-version').textContent = '独立版 v' + s.version;
 
   $('v-room').textContent = s.roomId || '未配置';
   $('d-room').className = 'd ' + (s.reading ? 'ok' : 'bad');
@@ -504,6 +591,11 @@ async function tick(){
   fetch('/api/pet').then((r) => r.json()).then((p) => {
     $('pet-v').textContent = p.running ? '显示中' : '未显示';
     $('pet-d').className = 'd ' + (p.running ? 'ok' : '');
+  }).catch(() => {});
+  // 悬浮层锁定状态同步（右上角小开关也会改，面板复选框跟着变）
+  fetch('/api/overlaywindow').then((r) => r.json()).then((w) => {
+    const cb = document.getElementById('overlay.locked');
+    if (cb) cb.checked = w && w.locked === true;
   }).catch(() => {});
 
   // QQ 页
@@ -554,9 +646,10 @@ async function loadConfig(){
   let c;
   try { c = await (await fetch('/api/config')).json(); } catch { return; }
   const set = (id, v) => { const el = $(id); if (el) el.value = v ?? ''; };
-  for (const k of ['roomId','maxChars','cookieFile','ffmpegPath','asrModelDir','dataDir',
+  for (const k of ['maxChars','cookieFile','ffmpegPath','asrModelDir','dataDir',
                    'batchIntervalSec','batchMaxItems','minIntervalMs','mentionMinIntervalMs',
                    'maxPerMinute','dedupeWindowMin','watchIntervalSec']) set(k, c[k]);
+  set('biliRoomId', c.roomId);
   set('model.baseUrl', c.model?.baseUrl); set('model.model', c.model?.model);
   set('model.apiKey', c.model?.apiKey); set('model.maxTokens', c.model?.maxTokens);
   const eff = $('model.reasoningEffort'); if (eff) eff.value = c.model?.reasoningEffort || 'none';
@@ -564,6 +657,23 @@ async function loadConfig(){
   set('ownerNames', (c.ownerNames || []).join('，'));
   $('autoListen').checked = !!c.autoListen;
   $('visionApi').checked = c.visionApi === true;
+  $('douyinWebRid').value = (c.douyin && c.douyin.webRid) || '';
+  douyinOn = !!(c.douyin && c.douyin.enabled);
+  void refreshDouyin();
+  $('overlay.enabled').checked = c.overlay?.enabled !== false;
+  $('overlay.bili').checked = c.overlay?.bili !== false;
+  $('overlay.douyin').checked = c.overlay?.douyin !== false;
+  $('overlay.locked').checked = c.overlay?.locked === true;
+  $('overlay.fontSize').value = String(c.overlay?.fontSize ?? 15);
+  $('overlay.fontSizeVal').textContent = $('overlay.fontSize').value + 'px';
+  $('speech.enabled').checked = c.speech?.enabled === true;
+  $('speech.bili').checked = c.speech?.bili !== false;
+  $('speech.douyin').checked = c.speech?.douyin !== false;
+  $('speech.rate').value = String(c.speech?.rate ?? 1);
+  $('speech.pitch').value = String(c.speech?.pitch ?? 1);
+  $('speech.volume').value = String(Math.round((c.speech?.volume ?? 1) * 100));
+  $('idleCare.enabled').checked = c.idleCare?.enabled !== false;
+  $('idleCare.minutes').value = String(c.idleCare?.minutes ?? 10);
   $('dryRun').checked = !!c.dryRun;
   $('streamerIsUser').checked = !!c.streamerIsUser;
   $('qq.enabled').checked = !!c.qq?.enabled;
@@ -573,10 +683,9 @@ async function loadConfig(){
   set('qq.historySize', c.qq?.historySize ?? 8);
   $('qq.autoSticker').checked = c.qq?.autoSticker !== false;
   $('pet.enabled').checked = c.pet?.enabled !== false;
-  $('pet.mode').value = c.pet?.mode ?? 'simple';
   $('pet.scale').value = String(c.pet?.scale ?? 1);
   $('pet.corner').value = c.pet?.corner ?? 'right-bottom';
-  $('pet-fig').textContent = (c.pet?.mode ?? 'simple') === 'simple' ? '简易立绘' : 'Coopanion 原版';
+  $('pet-fig').textContent = 'Coopanion 原版';
   {
     const saved = c.prompt?.system || '';
     $('greetUsers').value = (c.greetUsers || []).join('，');
@@ -594,26 +703,30 @@ async function loadConfig(){
 async function loadRooms(){
   try {
     const r = await (await fetch('/api/rooms')).json();
-    const cur = Number($('roomId').value) || 0;
+    const cur = Number($('biliRoomId')?.value) || 0;
     roomHistoryCache = (r.rooms || []).map((x) => ({ id: Number(x.id) })).filter((x) => x.id > 0);
     const list = roomHistoryCache.map((x) => x.id);
     // 当前房间放第一位，其余是历史（去掉重复）
     const all = [cur, ...list.filter((x) => x !== cur)].filter((x) => x > 0);
-    const sel = $('roomHistory');
-    sel.innerHTML = all.map((id, i) =>
-      '<option value="' + id + '">' + id + (i === 0 ? '（当前）' : '') + '</option>').join('');
-    if (all.length) sel.value = String(cur || all[0]);
+    const sel2 = $('biliRoomHistory');
+    if (sel2) {
+      sel2.innerHTML = all.map((id, i) =>
+        '<option value="' + id + '">' + id + (i === 0 ? '（当前）' : '') + '</option>').join('');
+      if (all.length) sel2.value = String(cur || all[0]);
+    }
   } catch {}
 }
-$('roomHistory').onchange = () => {
-  const v = $('roomHistory').value;
+/** 历史直播间号选了就切 */
+$('biliRoomHistory').onchange = () => {
+  const v = $('biliRoomHistory').value;
   if (!v) return;
-  $('roomId').value = v;
-  // 选了就切，不用再点「切换」
+  $('biliRoomId').value = v;
   if (Number(v) !== Number(currentRoomId)) void doSwitchRoom(Number(v));
 };
 /** 当前生效的房间号（从状态接口拿） */
 let currentRoomId = 0;
+/** 抖音连接开关：由「连接直播间 / 断开」按钮控制，保存配置时带上 */
+let douyinOn = false;
 /** 历史房间缓存，保存配置时带上，避免被冲掉 */
 let roomHistoryCache = [];
 
@@ -638,7 +751,44 @@ async function doSwitchRoom(id) {
 }
 
 $('switchRoom').onclick = async () => {
-  await doSwitchRoom(Number($('roomId').value));
+  await doSwitchRoom(Number($('biliRoomId').value));
+};
+
+// ---------------------------------------------------------------- 抖音
+async function refreshDouyin() {
+  const el = $('douyinStatus');
+  if (!el) return;
+  try {
+    const w = await (await fetch('/api/douyinwindow')).json();
+    if (w.open && w.webRid) {
+      el.textContent = '已连接直播间 ' + w.webRid + '（只读弹幕；回复只冒气泡，不会发到 B 站）';
+      el.style.color = '#4ade80';
+    } else {
+      el.textContent = '未连接';
+      el.style.color = '#999';
+    }
+  } catch { /* 面板断线时忽略 */ }
+}
+
+$('douyin-connect').onclick = async () => {
+  const rid = $('douyinWebRid').value.trim();
+  if (!rid) { toast('先填直播间号'); return; }
+  douyinOn = true;
+  const ok = await saveConfig(true);
+  toast(ok ? '正在连接直播间 ' + rid + '…' : '保存失败');
+  await refreshDouyin();
+};
+$('douyin-disconnect').onclick = async () => {
+  douyinOn = false;
+  await saveConfig(true);
+  toast('已断开抖音直播间');
+  await refreshDouyin();
+};
+$('douyin-showwin').onclick = async () => {
+  try {
+    const r = await fetch('/api/douyin/show', { method: 'POST' });
+    toast(r.ok ? '已调出采集窗口' : '采集窗口没开');
+  } catch { toast('打不开'); }
 };
 
 async function saveConfig(silent = false){
@@ -647,7 +797,7 @@ async function saveConfig(silent = false){
   const str = (id) => $(id).value.trim();
   const split = (v) => v.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
   const body = {
-    roomId: num('roomId'),
+    roomId: Math.max(0, Number($('biliRoomId').value) || 0),
   roomHistory: roomHistoryCache,
   greetUsers: split($('greetUsers').value),
   prompt: {
@@ -679,13 +829,32 @@ async function saveConfig(silent = false){
     ownerNames: split($('ownerNames').value),
     autoListen: $('autoListen').checked,
   visionApi: $('visionApi').checked,
+  douyin: { enabled: douyinOn, webRid: $('douyinWebRid').value.trim() },
+  overlay: {
+    enabled: $('overlay.enabled').checked,
+    bili: $('overlay.bili').checked,
+    douyin: $('overlay.douyin').checked,
+    locked: $('overlay.locked').checked,
+    fontSize: Number($('overlay.fontSize').value) || 15,
+  },
+  speech: {
+    enabled: $('speech.enabled').checked,
+    bili: $('speech.bili').checked,
+    douyin: $('speech.douyin').checked,
+    rate: Number($('speech.rate').value),
+    pitch: Number($('speech.pitch').value),
+    volume: Number($('speech.volume').value) / 100,
+  },
+  idleCare: {
+    enabled: $('idleCare.enabled').checked,
+    minutes: Math.max(1, Number($('idleCare.minutes').value) || 10),
+  },
   updateUrl: $('updateUrl').value.trim(),
   updateMirror: $('updateMirror').checked,
     dryRun: $('dryRun').checked,
     streamerIsUser: $('streamerIsUser').checked,
     pet: {
       enabled: $('pet.enabled').checked,
-      mode: $('pet.mode').value,
       scale: Number($('pet.scale').value),
       corner: $('pet.corner').value,
     },
@@ -706,8 +875,31 @@ async function saveConfig(silent = false){
 }
 $('save').onclick = saveConfig;
 $('save-qq').onclick = saveConfig;
+$('save-danmaku').onclick = saveConfig;
 $('reload').onclick = () => { loadConfig(); toast('已重新载入'); };
 $('reload-qq').onclick = () => { loadConfig(); toast('已重新载入'); };
+$('reload-danmaku').onclick = () => { loadConfig(); toast('已重新载入'); };
+
+// 弹幕显示页：改了控件就自动保存（省得忘了点保存）
+for (const id of ['overlay.enabled', 'overlay.bili', 'overlay.douyin', 'overlay.locked', 'overlay.fontSize',
+  'speech.enabled', 'speech.bili', 'speech.douyin', 'speech.rate', 'speech.pitch', 'speech.volume',
+  'idleCare.enabled', 'idleCare.minutes']) {
+  const el = $(id);
+  if (!el) continue;
+  el.addEventListener('change', async () => {
+    if (id === 'idleCare.minutes') {
+      const n = Math.min(120, Math.max(1, Number(el.value) || 10));
+      el.value = String(n);
+    }
+    const ok = await saveConfig(true);
+    toast(ok ? '已保存' : '保存失败');
+  });
+}
+
+// 文字大小滑块：拖动时实时显示数值（松手由上面的 change 自动保存）
+$('overlay.fontSize').addEventListener('input', () => {
+  $('overlay.fontSizeVal').textContent = $('overlay.fontSize').value + 'px';
+});
 
 // 开机自启（单独接口，即时生效，不用重启）
 async function loadAutostart(){
@@ -729,7 +921,7 @@ $('autostart').onchange = async () => {
   }
 };
 
-tick(); logsTick(); loadConfig(); loadAutostart(); loadObsUrl(); loadSkinOptions(); loadPresets();
+tick(); logsTick(); loadConfig(); void checkLoginStatus(); loadAutostart(); loadObsUrl(); loadSkinOptions(); loadPresets();
 
 // 刷新按钮（替代 Ctrl+R）
 
@@ -869,6 +1061,20 @@ async function loadPresetsRaw(){
 
 // ---- 扫码登录 ----
 let loginTimer = null;
+/** 面板加载时查本机 cookie 是否已生效：生效就把扫码框藏起来，改成直播间号+历史直播间号 UI */
+async function checkLoginStatus(){
+  try {
+    const r = await (await fetch('/api/login/status')).json();
+    if (r && r.valid) {
+      $('login-qr').style.display = 'none';
+      $('login-tip').style.display = 'none';
+      $('login-start').style.display = 'none';
+      $('login-phase').style.display = 'none';
+      $('biliRoomWrap').style.display = 'block';
+      $('biliRoomStatus').textContent = '账号已生效，不用重新扫码';
+    }
+  } catch { }
+}
 const PHASE = {
   idle: '未开始',
   waiting: '等待扫码…',
@@ -905,6 +1111,11 @@ async function pollLogin() {
   if (r.phase === 'done') {
     clearInterval(loginTimer);
     loginTimer = null;
+    $('login-qr').style.display = 'none';
+    $('login-tip').style.display = 'none';
+    $('login-start').style.display = 'none';
+    $('login-phase').style.display = 'none';
+    $('biliRoomWrap').style.display = 'block';
     toast('登录成功，cookie 已写入，重启程序生效');
   } else if (r.phase === 'expired' || r.phase === 'failed') {
     clearInterval(loginTimer);
@@ -1019,7 +1230,7 @@ async function testModel() {
   const baseUrl = $('model.baseUrl').value.trim();
   const apiKey = $('model.apiKey').value.trim();
   if (!baseUrl) { toast('先填接口地址'); return; }
-  if (!apiKey) { toast('还没填 API Key'); return; }
+  if (!apiKey && !/127\.0\.0\.1|localhost|:11434/.test(baseUrl)) { toast('还没填 API Key'); return; }
   try {
     const r = await (await fetch('/api/models', { method: 'POST', body: JSON.stringify({ baseUrl, apiKey }) })).json();
     if (!r.ok) {
@@ -1037,6 +1248,97 @@ async function testModel() {
     toast('❌ 连接失败：' + e.message);
   }
 }
+
+// ---- 添加本地模型 ----
+$('model.addlocal').onclick = () => {
+  const f = $('model.addlocalForm');
+  const show = f.style.display === 'none';
+  f.style.display = show ? 'block' : 'none';
+  if (show) toast('填好地址和模型名，先「测试连接」再「保存并套用」');
+};
+$('model.ln.cancel').onclick = () => {
+  $('model.addlocalForm').style.display = 'none';
+};
+// 拉取该地址下的模型列表（Key 可空，本地常见）
+$('model.ln.fetch').onclick = async () => {
+  const baseUrl = $('model.ln.baseUrl').value.trim();
+  const apiKey = $('model.ln.apiKey').value.trim();
+  if (!baseUrl) { toast('先填接口地址'); return; }
+  toast('正在拉取…');
+  try {
+    const r = await (await fetch('/api/models', { method: 'POST', body: JSON.stringify({ baseUrl, apiKey }) })).json();
+    if (!r.ok) { toast(r.error || '拉取失败'); return; }
+    const models = r.models || [];
+    const pick = $('model.ln.pick');
+    pick.innerHTML = '<option value="">— 选一个模型 —</option>' + models.map((m) => '<option value="' + m + '">' + m + '</option>').join('');
+    pick.style.display = models.length ? 'block' : 'none';
+    if (models.includes($('model.ln.model').value.trim())) pick.value = $('model.ln.model').value.trim();
+    toast(models.length ? ('连接正常，拿到 ' + models.length + ' 个模型') : '连接正常（这个接口没返回模型列表）');
+  } catch (e) {
+    toast('拉取失败：' + e.message);
+  }
+};
+$('model.ln.pick').onchange = () => {
+  const v = $('model.ln.pick').value;
+  if (v) $('model.ln.model').value = v;
+};
+/** 测试表单里填的地址能不能用；不保存。本地地址允许空 Key */
+async function testLocalModel() {
+  const baseUrl = $('model.ln.baseUrl').value.trim();
+  const apiKey = $('model.ln.apiKey').value.trim();
+  if (!baseUrl) { toast('先填接口地址'); return false; }
+  if (!apiKey && !/127\.0\.0\.1|localhost|:11434/.test(baseUrl)) { toast('还没填 API Key'); return false; }
+  try {
+    const r = await (await fetch('/api/models', { method: 'POST', body: JSON.stringify({ baseUrl, apiKey }) })).json();
+    if (!r.ok) { toast('❌ 连接失败：' + (r.error || '')); return false; }
+    const models = r.models || [];
+    toast('✅ 连接正常' + (models.length ? ('，共 ' + models.length + ' 个模型') : ''));
+    return true;
+  } catch (e) {
+    toast('❌ 连接失败：' + e.message);
+    return false;
+  }
+}
+$('model.ln.test').onclick = testLocalModel;
+// 保存：先测后存，成功后写入预设并立即套用
+$('model.ln.save').onclick = async () => {
+  const name = $('model.ln.name').value.trim();
+  const baseUrl = $('model.ln.baseUrl').value.trim();
+  const model = $('model.ln.model').value.trim();
+  if (!name) { toast('给模型起个名字吧'); return; }
+  if (!baseUrl) { toast('先填接口地址'); return; }
+  if (!model) { toast('先填模型名（或点「拉取列表」选一个）'); return; }
+  if (!(await testLocalModel())) return;
+  try {
+    const c = await loadPresetsRaw();
+    c.modelPresets = [...(c.modelPresets || []), {
+      name,
+      baseUrl,
+      apiKey: $('model.ln.apiKey').value.trim(),
+      model,
+      reasoningEffort: $('model.ln.reasoningEffort').value,
+      maxTokens: Number($('model.ln.maxTokens').value) || 64,
+    }];
+    await fetch('/api/config', { method: 'POST', body: JSON.stringify(c) });
+    await loadPresets();
+    // 套用新预设（applyPreset 内部会设置 currentPresetIndex，并把手改过的值存回旧预设）
+    const ni = c.modelPresets.length - 1;
+    if (ni === currentPresetIndex) currentPresetIndex = -1; // 新预设下标恰等于当前下标时（如空列表加第一条），先置 -1，避免 applyPreset 误判"没换预设"而早退
+    applyPreset(ni);
+    $('model.preset').value = String(ni); // 同步下拉；程序赋值不触发 onchange
+    // 清空表单、收起
+    $('model.ln.name').value = '';
+    $('model.ln.baseUrl').value = '';
+    $('model.ln.apiKey').value = '';
+    $('model.ln.model').value = '';
+    $('model.ln.pick').style.display = 'none';
+    $('model.addlocalForm').style.display = 'none';
+    toast('已添加并套用「' + name + '」，正在测试连接…');
+    await testModel();
+  } catch (e) {
+    toast('保存失败：' + e.message);
+  }
+};
 
 // ---- 提示词 ----
 
