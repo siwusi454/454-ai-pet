@@ -14,12 +14,15 @@ import { startQqBot } from './qqbot.ts';
 import { candidatesBlock, loadStickers, pickCandidates } from './stickers.ts';
 import { decode as silkDecode, isSilk } from 'silk-wasm';
 import { spawn } from 'node:child_process';
-import { petSay, petRunning, petServerReady, petWindowWanted, startPet, stopPet } from './pet.ts';
+import { petSay, petServerReady, petWindowWanted, startPet, stopPet, stopPetServer } from './pet.ts';
 import { startPanel } from './server.ts';
 import { startDesktop, stopDesktop } from './desktop.ts';
 import { noteSend, state as ui } from './state.ts';
 import { ocrFrame } from './ocr.ts';
 import { visionOcr } from './vision.ts';
+import { decodeWebcastEvent } from './douyin.ts';
+import { emitReply, platformOf } from './platform.ts';
+import { publishDanmaku } from './overlay-feed.ts';
 import { startRoomReader, type DanmakuItem, type RoomReader } from './reader.ts';
 import { appendUserMessage, cleanupOldBlocks, markCleanupToday, recentUserLines, searchUserMemory, shouldCleanupToday } from './usermemory.ts';
 import { grabFrame } from './watch.ts';
@@ -30,6 +33,8 @@ interface BatchItem {
   text: string;
   at: number;
   bgm?: boolean;
+  /** 来源平台：缺省按 bili；douyin 的回复只冒气泡、绝不发送 */
+  platform?: string;
 }
 
 const cfg: AppConfig = loadConfig();
@@ -39,9 +44,6 @@ const state = {
   selfName: '',
   streamerName: '',
   reading: false,
-  batch: [] as BatchItem[],
-  batchTimer: null as ReturnType<typeof setTimeout> | null,
-  batchStartedAt: 0,
   lastSendAt: 0,
   sentAt: [] as number[],
   recentTexts: [] as Array<{ text: string; at: number }>,
@@ -56,12 +58,24 @@ const state = {
   lastFlushAt: 0,
   asrChild: null as ChildProcess | null,
   asrSession: null as SenseVoiceSession | null,
+  /** SenseVoice 识别器底座：只在真有流要听时才加载（不开播不占内存） */
+  asrRoot: null as SenseVoiceSession | null,
+  /** 每次启停 ASR 自增；旧的一轮等待循环看到对不上就退出 */
+  asrRunId: 0,
+  // 抖音语音：和 B 站各跑一路，共用识别器，回复只冒气泡
+  dyAsrChild: null as ChildProcess | null,
+  dyAsrSession: null as SenseVoiceSession | null,
+  dyStreamUrl: '',
   lastAudioAt: 0,
   lastTranscriptAt: 0,
+  /** 鱼鱼上次开口（回复/关心）的时间，空闲关心用 */
+  lastTalkAt: 0,
 };
 
 let readerHandle: RoomReader | null = null;
 let watchTimer: ReturnType<typeof setInterval> | null = null;
+/** 抖音帧计数（Task 3 只看帧在不在流，Task 4 接解码） */
+let dyFrameCount = 0;
 
 const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
@@ -393,7 +407,17 @@ async function reply(items: BatchItem[], mentionName = ''): Promise<void> {
       }
       await new Promise((resolve) => setTimeout(resolve, wait + 100));
     }
-    await send(text, isMention);
+    // 平台分流：B 站走发送（内部会冒气泡），抖音只冒气泡。
+    // 同一批里只要掺了抖音的，整批只冒气泡 —— 抖音的回复绝不进 B 站。
+    const batchPlatform = items.some((it) => platformOf(it) === 'douyin') ? 'douyin' : platformOf(items[0]);
+    emitReply(text, batchPlatform, {
+      send: (t) => { void send(t, isMention); },
+      bubble: (t) => {
+        log('[reply] 抖音回复只冒气泡（不发 B 站）', { text: t.slice(0, 40) });
+        petSay(t);
+      },
+    });
+    state.lastTalkAt = Date.now();
   } catch (error) {
     warn('[reply] 生成失败', { err: String(error) });
   } finally {
@@ -401,65 +425,135 @@ async function reply(items: BatchItem[], mentionName = ''): Promise<void> {
   }
 }
 
-// ---------------------------------------------------------------- 批量
+// ---------------------------------------------------------------- 空闲关心
 
-function scheduleBatch(): void {
-  if (state.batchTimer) return;
+/** 太久没人说话时，鱼鱼主动说的几句（随机挑一句） */
+const CARE_LINES = [
+  '好安静呀，大家都去哪了',
+  '有人吗？鱼鱼在这里呢',
+  '好久没人说话了，是不是都在忙',
+  '主播还在播吗？鱼鱼陪你聊聊天呀',
+  '这么安静…是不是都睡着了',
+  '鱼鱼有点想大家了',
+  '呐呐，理理鱼鱼嘛',
+];
+
+let idleCareTimer: ReturnType<typeof setInterval> | null = null;
+
+function startIdleCare(): void {
+  state.lastTalkAt = Date.now();
+  if (idleCareTimer) return;
+  idleCareTimer = setInterval(() => {
+    try {
+      if (!cfg.idleCare?.enabled) return;
+      const minutes = Math.max(1, Number(cfg.idleCare.minutes) || 10);
+      // 直播间还连着才关心（B 站弹幕 / 语音 / 抖音开着）
+      const live = state.reading || ui.listening || cfg.douyin?.enabled === true;
+      if (!live) return;
+      if (!state.lastTalkAt) state.lastTalkAt = Date.now();
+      if (Date.now() - state.lastTalkAt < minutes * 60_000) return;
+      state.lastTalkAt = Date.now();
+      const line = CARE_LINES[Math.floor(Math.random() * CARE_LINES.length)];
+      log('[care] 太久没人说话，主动关心一句', { text: line });
+      petSay(line);
+      // 通过 SSE 让语音播报也念（悬浮层会忽略 care，不进列表）
+      publishDanmaku({ platform: 'bili', kind: 'care', who: state.selfName || '鱼鱼', text: line, at: Date.now() });
+    } catch {
+      // 忽略
+    }
+  }, 30_000);
+  idleCareTimer.unref?.();
+}
+
+// ---------------------------------------------------------------- 批量
+// B 站和抖音各自一个批次：队列、计时器、投递都分开，互相不掺。
+
+type BatchPlatform = 'bili' | 'douyin';
+interface BatchSlot {
+  items: BatchItem[];
+  timer: ReturnType<typeof setTimeout> | null;
+  startedAt: number;
+}
+const batches: Record<BatchPlatform, BatchSlot> = {
+  bili: { items: [], timer: null, startedAt: 0 },
+  douyin: { items: [], timer: null, startedAt: 0 },
+};
+
+function batchLength(): number {
+  return batches.bili.items.length + batches.douyin.items.length;
+}
+
+function scheduleBatch(platform: BatchPlatform): void {
+  const slot = batches[platform];
+  if (slot.timer) return;
   const intervalMs = Math.max(5_000, cfg.batchIntervalSec * 1000);
-  state.batchTimer = setTimeout(() => {
-    state.batchTimer = null;
-    void flushBatch();
+  slot.timer = setTimeout(() => {
+    slot.timer = null;
+    void flushBatch(platform);
   }, intervalMs);
-  state.batchTimer.unref?.();
+  slot.timer.unref?.();
 }
 
 function enqueue(item: BatchItem): void {
   const now = Date.now();
-  if (!state.batchStartedAt) state.batchStartedAt = now;
-  state.batch.push(item);
-  if (state.batch.length > 30) state.batch.splice(0, state.batch.length - 30);
-  ui.batchLength = state.batch.length;
-  if (state.batch.length >= cfg.batchMaxItems) {
-    void flushBatch();
+  const platform = platformOf(item);
+  const slot = batches[platform];
+  if (!slot.startedAt) slot.startedAt = now;
+  slot.items.push(item);
+  if (slot.items.length > 30) slot.items.splice(0, slot.items.length - 30);
+  ui.batchLength = batchLength();
+  if (slot.items.length >= cfg.batchMaxItems) {
+    void flushBatch(platform);
     return;
   }
-  scheduleBatch();
+  scheduleBatch(platform);
 }
 
-async function flushBatch(force = false): Promise<void> {
-  if (!state.batch.length) {
-    state.batchStartedAt = 0;
+async function flushBatch(platform: BatchPlatform, force = false): Promise<void> {
+  const slot = batches[platform];
+  if (!slot.items.length) {
+    slot.startedAt = 0;
     return;
   }
   const now = Date.now();
   if (!force) {
     const wait = holdMs(now, false);
     if (wait > 0) {
-      if (state.batchTimer) clearTimeout(state.batchTimer);
-      state.batchTimer = setTimeout(() => {
-        state.batchTimer = null;
-        void flushBatch();
+      if (slot.timer) clearTimeout(slot.timer);
+      slot.timer = setTimeout(() => {
+        slot.timer = null;
+        void flushBatch(platform);
       }, Math.min(wait, 10 * MINUTE_MS));
-      state.batchTimer.unref?.();
+      slot.timer.unref?.();
       return;
     }
   }
-  if (state.batchTimer) {
-    clearTimeout(state.batchTimer);
-    state.batchTimer = null;
+  if (slot.timer) {
+    clearTimeout(slot.timer);
+    slot.timer = null;
+  }
+  // 另一批正在生成回复：稍等一下再投，别把这一批吞了
+  if (state.replyInFlight) {
+    slot.timer = setTimeout(() => {
+      slot.timer = null;
+      void flushBatch(platform);
+    }, 1_500);
+    slot.timer.unref?.();
+    return;
   }
   // 批次内同名同文只留一条
   const seenItem = new Set<string>();
-  const items = state.batch.filter((it) => {
+  const items = slot.items.filter((it) => {
     const k = `${it.who}|${ocrNorm(it.text)}`;
     if (seenItem.has(k)) return false;
     seenItem.add(k);
     return true;
   });
-  state.batch = [];
-  state.batchStartedAt = 0;
+  slot.items = [];
+  slot.startedAt = 0;
+  ui.batchLength = batchLength();
   state.lastFlushAt = now;
-  log(`[batch] 投递 ${items.length} 条`, { items: items.map((i) => `${i.who}：${i.text}`) });
+  log(`[batch] 投递 ${items.length} 条`, { platform, items: items.map((i) => `${i.who}：${i.text}`) });
   await reply(items);
 }
 
@@ -486,8 +580,45 @@ function isOwnDanmaku(item: DanmakuItem, now: number): boolean {
   if (mine && state.recentTexts.some((t) => now - t.at < 5 * 60_000 && norm(t.text) === mine)) return true;
   return false;
 }
+/**
+ * 老板问好的发送出口 —— 按平台分流：
+ * B 站发出去，抖音只冒气泡（绝不把抖音观众的问好发进 B 站直播间）。
+ */
+function greetDeps(platform: string) {
+  return {
+    cfg,
+    selfName: () => state.selfName,
+    generate: async (uname: string) =>
+      requestFastReply(
+        {
+          baseUrl: cfg.model.baseUrl,
+          apiKey: cfg.model.apiKey,
+          model: cfg.model.model,
+          reasoningEffort: cfg.model.reasoningEffort,
+          maxTokens: Math.min(60, cfg.model.maxTokens),
+          timeoutMs: cfg.model.timeoutMs,
+          aliases: cfg.aliases,
+          selfName: state.selfName,
+          promptSystem: GREET_PROMPT,
+        },
+        [{ who: uname, text: '（老板刚进直播间）' }],
+      ),
+    send: async (text: string) => {
+      emitReply(text, platformOf({ platform }), {
+        send: (t) => { void send(t, true); },
+        bubble: (t) => {
+          log('[greet] 问好只冒气泡（不发 B 站）', { text: t.slice(0, 40) });
+          petSay(t);
+        },
+      });
+    },
+  };
+}
+
 function onDanmaku(item: DanmakuItem): void {
   const now = Date.now();
+  // 悬浮层广播：所有弹幕都送一份（含自己发的），不管后面回复流程怎么走
+  publishDanmaku({ platform: 'bili', kind: 'chat', who: item.uname || '匿名', text: item.text, at: now, medalLevel: item.medalLevel, uid: String(item.uid ?? '') });
   const isSelf = isOwnDanmaku(item, now);
   if (isSelf) return;
 
@@ -514,32 +645,8 @@ function onDanmaku(item: DanmakuItem): void {
 
   // 老板来了 → 先问好（每人每天一次，12:00 刷新）
   if (isGreetUser(cfg, item.uname || '')) {
-    void greetBoss(
-      {
-        cfg,
-        selfName: () => state.selfName,
-        generate: async (uname: string) =>
-          requestFastReply(
-            {
-              baseUrl: cfg.model.baseUrl,
-              apiKey: cfg.model.apiKey,
-              model: cfg.model.model,
-              reasoningEffort: cfg.model.reasoningEffort,
-              maxTokens: Math.min(60, cfg.model.maxTokens),
-              timeoutMs: cfg.model.timeoutMs,
-              aliases: cfg.aliases,
-              selfName: state.selfName,
-              promptSystem: GREET_PROMPT,
-            },
-            [{ who: uname, text: '（老板刚进直播间）' }],
-          ),
-        send: async (text: string) => {
-          await send(text, true);
-        },
-      },
-      item.uname || '',
-    ).then((handled) => {
-      if (!handled) enqueue({ who: item.uname || '匿名', text: item.text, at: now });
+    void greetBoss(greetDeps('bili'), item.uname || '').then((handled) => {
+      if (!handled) enqueue({ who: item.uname || '匿名', text: item.text, at: now, platform: 'bili' });
     });
     return;
   }
@@ -578,7 +685,7 @@ function isQuotePattern(text: string): boolean {
   return Boolean(state.selfName && new RegExp(esc(state.selfName) + suffix).test(text));
 }
 
-function onTranscript(raw: string, event: string): void {
+function onTranscript(raw: string, event: string, platform: 'bili' | 'douyin' = 'bili'): void {
   const text = raw.trim();
   if (!text) return;
   if (transcriptIsDuplicate(text)) return; // 同一句被转写两遍，跳过
@@ -596,29 +703,37 @@ function onTranscript(raw: string, event: string): void {
   if (mentioned(text)) {
     if (isQuotePattern(text)) {
       log('[asr] 主播在引用鱼鱼的话，不当成呼叫', { text: text.slice(0, 40) });
-      enqueue({ who: state.streamerName || '主播', text, at: Date.now(), bgm });
+      enqueue({ who: state.streamerName || '主播', text, at: Date.now(), bgm, platform });
       return;
     }
     log('[asr] 主播叫鱼鱼', { text });
-    void reply([{ who: state.streamerName || '主播', text, at: Date.now(), bgm }], state.streamerName || '主播');
+    void reply([{ who: state.streamerName || '主播', text, at: Date.now(), bgm, platform }], state.streamerName || '主播');
     return;
   }
-  enqueue({ who: state.streamerName || '主播', text, at: Date.now(), bgm });
+  enqueue({ who: state.streamerName || '主播', text, at: Date.now(), bgm, platform });
 }
 
 // ---------------------------------------------------------------- 启动
 
-async function startAsr(): Promise<void> {
+/** 语音识别模型底座。第一次真的拿到流要听时才加载 —— 不开播不占这 239MB。 */
+async function ensureAsrRoot(): Promise<SenseVoiceSession | null> {
+  if (state.asrRoot) return state.asrRoot;
   const { session, error } = await createSenseVoiceSession(cfg.asrModelDir, () => {}, 0, true);
   if (!session) {
     warn('[asr] 不可用，跳过语音识别', { err: error });
-    return;
+    return null;
   }
-  state.asrSession = session;
-  ui.listening = true;
+  state.asrRoot = session;
+  return session;
+}
+
+async function startAsr(): Promise<void> {
+  const runId = ++state.asrRunId;
   // 没开播时拿不到流：不要放弃，每 15 秒再试一次（开播后会自动接上）
+  // 流拿到之前不加载模型、不占内存。
   let streamUrl = '';
   for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (runId !== state.asrRunId) return;
     try {
       const info = await fetchStreamUrl(cfg.roomId);
       if (info?.url) {
@@ -630,14 +745,20 @@ async function startAsr(): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 15_000));
   }
+  if (runId !== state.asrRunId) return;
   if (!streamUrl) {
     warn('[asr] 一直没拉到直播流，语音识别跳过');
-    ui.listening = false;
     return;
   }
-  const info = { url: streamUrl };
+  const root = await ensureAsrRoot();
+  if (!root || runId !== state.asrRunId) return;
+  // 每条流一个独立 VAD 会话，共用同一个识别器（模型只加载一次）
+  const session = root.fork(() => {}, 0, true);
+  state.asrSession = session;
+  ui.listening = true;
   const attach = (url: string) => {
-    const child = startFfmpeg(
+    let child: ChildProcess | null = null;
+    child = startFfmpeg(
       cfg.ffmpegPath,
       url,
       (chunk) => {
@@ -647,11 +768,12 @@ async function startAsr(): Promise<void> {
         }).catch(() => {});
       },
       (code) => {
+        if (state.asrChild !== child) return;
         warn('[asr] ffmpeg 退出，5 秒后重连', { code });
         ui.listening = false;
         state.asrChild = null;
         setTimeout(() => {
-          if (!cfg.autoListen) return;
+          if (!cfg.autoListen || runId !== state.asrRunId) return;
           void fetchStreamUrl(cfg.roomId).then((next) => attach(next.url)).catch(() => {});
         }, 5_000).unref?.();
       },
@@ -661,7 +783,83 @@ async function startAsr(): Promise<void> {
     state.lastAudioAt = Date.now();
     log('[asr] 已开始监听');
   };
-  attach(info.url);
+  attach(streamUrl);
+}
+
+/** 抖音语音会话：和 B 站共用同一个识别器（不重复加载模型）。 */
+async function ensureDyAsrSession(): Promise<SenseVoiceSession | null> {
+  if (state.dyAsrSession) return state.dyAsrSession;
+  const root = await ensureAsrRoot();
+  if (!root) return null;
+  state.dyAsrSession = root.fork(() => {}, 0, true);
+  return state.dyAsrSession;
+}
+
+/** 同一条流换 CDN 节点/签名时只更新地址，不重启 ffmpeg。 */
+function dyStreamPath(url: string): string {
+  try {
+    const p = new URL(url).pathname;
+    // stream-408841437779329897_or4.flv / _hd.flv 是同一路流的两种音质
+    const m = p.match(/stream-\d+/);
+    return m ? m[0] : p;
+  } catch {
+    return url;
+  }
+}
+
+let dyAsrAttaching = false;
+
+/** 抖音语音：ffmpeg 拉 flv → 16k PCM → SenseVoice → onTranscript(platform=douyin)。 */
+async function attachDouyinAsr(url: string): Promise<void> {
+  if (!cfg.autoListen || !url) return;
+  if (dyAsrAttaching) return;
+  dyAsrAttaching = true;
+  try { state.dyAsrChild?.kill(); } catch { /* 忽略 */ }
+  state.dyAsrChild = null;
+  try {
+    const session = await ensureDyAsrSession();
+    if (!session) return;
+    const child = startFfmpeg(
+      cfg.ffmpegPath,
+      url,
+      (chunk) => {
+        state.lastAudioAt = Date.now();
+        void session.push(chunk).then((result) => {
+          if (result?.text) onTranscript(result.text, result.event, 'douyin');
+        }).catch(() => {});
+      },
+      (code) => {
+        // 被我们主动 kill 掉的旧进程不参与重连，避免把新进程顶掉
+        if (state.dyAsrChild !== child) return;
+        warn('[dy-asr] ffmpeg 退出，5 秒后重连', { code });
+        state.dyAsrChild = null;
+        if (!cfg.autoListen || !state.dyStreamUrl) return;
+        setTimeout(() => {
+          if (cfg.autoListen && state.dyStreamUrl) void attachDouyinAsr(state.dyStreamUrl);
+        }, 5_000).unref?.();
+      },
+    );
+    state.dyAsrChild = child;
+    log('[dy-asr] 已开始监听抖音语音');
+  } finally {
+    dyAsrAttaching = false;
+  }
+  // 起的过程中地址又变了 → 用最新的再起一次
+  if (state.dyStreamUrl && state.dyStreamUrl !== url) void attachDouyinAsr(state.dyStreamUrl);
+}
+
+/** 抖音采集窗拿到音频流地址后调用（地址变了才重连）。 */
+function onDouyinStream(url: string): void {
+  const u = String(url ?? '').trim();
+  if (!u) return;
+  const path = dyStreamPath(u);
+  const prev = state.dyStreamUrl ? dyStreamPath(state.dyStreamUrl) : '';
+  state.dyStreamUrl = u;
+  if (!cfg.autoListen) return;
+  // 同一条流（只换了 CDN 节点/签名）不重复起
+  if (path === prev && (state.dyAsrChild || dyAsrAttaching)) return;
+  log('[dy-asr] 拿到抖音音频流', { path });
+  void attachDouyinAsr(u);
 }
 
 async function startWatch(): Promise<void> {
@@ -779,7 +977,14 @@ async function transcribeClip(pcm: Buffer): Promise<string> {
 async function startRoomServices(): Promise<void> {
   await startWatch().catch((error) => warn('[frame] 启动失败', { err: String(error) }));
   if (cfg.autoListen) {
-    await startAsr().catch((error) => warn('[asr] 启动失败', { err: String(error) }));
+    // 不 await：B 站没开播时 startAsr 会等 30 分钟，不能拖住弹幕读取
+    void startAsr().catch((error) => warn('[asr] 启动失败', { err: String(error) }));
+  }
+  // 抖音语音：之前已经拿到流地址、且抖音连接还开着，就把它这一路也拉起来
+  if (cfg.autoListen && cfg.douyin?.enabled && state.dyStreamUrl) {
+    void attachDouyinAsr(state.dyStreamUrl);
+  } else if (!cfg.douyin?.enabled) {
+    state.dyStreamUrl = '';
   }
   readerHandle = await startRoomReader({
     roomId: cfg.roomId,
@@ -787,6 +992,27 @@ async function startRoomServices(): Promise<void> {
     // 没登录就退回匿名（收得到弹幕，只是名字打码）。
     sessdata: (await loadBiliCookies(cfg.cookieFile).catch(() => null))?.sessdata ?? '',
     onDanmaku,
+    onEnter: (item) => {
+      publishDanmaku({
+        platform: 'bili',
+        kind: 'enter',
+        who: item.uname || '匿名',
+        text: '进入直播间',
+        at: Date.now(),
+      });
+    },
+    onGift: (item) => {
+      if (process.env.DUMP_GIFT === '1') log('[dump-gift] 解析成功→feed', { who: item.uname, text: item.text, gift: item.gift });
+      publishDanmaku({
+        platform: 'bili',
+        kind: 'gift',
+        who: item.uname || '匿名',
+        text: item.text,
+        at: Date.now(),
+        uid: String(item.uid ?? ''),
+        gift: item.gift,
+      });
+    },
     log: {
       debug: () => {},
       info: (m: string, d?: unknown) => log('[reader] ' + m, d),
@@ -813,6 +1039,15 @@ async function stopRoomServices(): Promise<void> {
   }
   state.asrChild = null;
   state.asrSession = null;
+  state.asrRoot = null;
+  state.asrRunId += 1;
+  try {
+    state.dyAsrChild?.kill();
+  } catch {
+    // 忽略
+  }
+  state.dyAsrChild = null;
+  state.dyAsrSession = null;
   ui.listening = false;
   try {
     await readerHandle?.stop();
@@ -822,11 +1057,13 @@ async function stopRoomServices(): Promise<void> {
   readerHandle = null;
   state.reading = false;
   ui.reading = false;
-  state.batch = [];
-  state.batchStartedAt = 0;
-  if (state.batchTimer) {
-    clearTimeout(state.batchTimer);
-    state.batchTimer = null;
+  for (const p of ['bili', 'douyin'] as BatchPlatform[]) {
+    batches[p].items = [];
+    batches[p].startedAt = 0;
+    if (batches[p].timer) {
+      clearTimeout(batches[p].timer);
+      batches[p].timer = null;
+    }
   }
   ui.batchLength = 0;
   state.lastOcrLines = new Set();
@@ -898,7 +1135,8 @@ export async function switchRoom(nextId: number): Promise<{ ok: boolean; detail:
 
 async function main(): Promise<void> {
   log('=== 独立版启动 ===');
-  if (cfg.pet?.enabled !== false) startPet(cfg);
+  // 桌宠服务总要开（OBS 的 /pet-obs 依赖它），窗口按 pet.enabled 显隐
+  startPet(cfg);
   ui.startedAt = Date.now();
   ui.roomId = cfg.roomId;
   // 把当前房间记进历史（面板的「历史房间」下拉要用）
@@ -915,16 +1153,67 @@ async function main(): Promise<void> {
     petWindow: () => petWindowWanted() && petServerReady(),
     reload: reloadConfig,
     recentDanmaku: recentDanmakuList,
+    onDouyinFrame: (b64) => {
+      if (!b64) return;
+      dyFrameCount += 1;
+      const msg = decodeWebcastEvent(b64);
+      if (msg) {
+        if (msg.kind === 'enter') {
+          publishDanmaku({
+            platform: 'douyin',
+            kind: 'enter',
+            who: msg.uname || '匿名',
+            text: '进入直播间',
+            at: Date.now(),
+            avatar: msg.avatar,
+          });
+          return;
+        }
+        if (msg.kind === 'gift') {
+          publishDanmaku({
+            platform: 'douyin',
+            kind: 'gift',
+            who: msg.uname || '匿名',
+            text: `送出了 ${msg.text ?? ''}`,
+            at: Date.now(),
+            uid: msg.uid,
+            medalLevel: msg.medalLevel,
+            avatar: msg.avatar,
+            gift: msg.gift,
+          });
+          return;
+        }
+        log('[douyin] 收到', msg);
+        const uname = msg.uname || '匿名';
+        const at = Date.now();
+        publishDanmaku({ platform: 'douyin', kind: 'chat', who: uname, text: msg.text ?? '', at, medalLevel: msg.medalLevel, avatar: msg.avatar });
+        // 抖音的老板也要问好 —— 但走平台分流，只冒气泡
+        if (isGreetUser(cfg, uname)) {
+          void greetBoss(greetDeps('douyin'), uname).then((handled) => {
+            if (!handled) enqueue({ who: uname, text: msg.text ?? '', at, platform: 'douyin' });
+          });
+          return;
+        }
+        enqueue({ who: uname, text: msg.text ?? '', at, platform: 'douyin' });
+        return;
+      }
+      // 不是聊天/进场/礼物帧（点赞、心跳等）或解不开：只在开头和每 50 条报一次
+      if (dyFrameCount <= 3 || dyFrameCount % 50 === 0) {
+        log('[douyin] 非聊天帧', { n: dyFrameCount, len: b64.length });
+      }
+    },
+    onDouyinStream: (url) => onDouyinStream(url),
     testMention: simulateMention,    quit: () => {
       try {
         stopPet();
+        stopPetServer();
         stopDesktop();
       } catch { }
       log('[app] 收到退出指令，正在关闭');
       setTimeout(() => process.exit(0), 400);
     },
     pet: {
-      running: petRunning,
+      running: petServerReady,
       start: () => startPet(cfg),
       stop: stopPet,
       say: petSay,
@@ -932,6 +1221,7 @@ async function main(): Promise<void> {
   });
   // 起桌面外壳（面板窗口），不再依赖系统浏览器
   startDesktop(7788);
+  startIdleCare();
   // 主播昵称拿不到会导致「@主播」这种字样，定时重试直到拿到
   if (cfg.roomId) {
     const retryAnchor = async () => {
@@ -1082,6 +1372,7 @@ async function main(): Promise<void> {
 
 process.on('SIGINT', () => {
   stopPet();
+  stopPetServer();
   log('收到退出信号，正在关闭');
   state.asrChild?.kill();
   process.exit(0);
