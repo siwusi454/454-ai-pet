@@ -3,7 +3,7 @@
  * 用 wscript 跑一个 vbs，这样登录时不会闪黑窗口。
  */
 import { execFile } from 'node:child_process';
-import { existsSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from './config.ts';
 
@@ -19,16 +19,18 @@ function run(args: string[]): Promise<{ code: number; out: string }> {
   });
 }
 
-/** 确保 vbs 存在：以隐藏窗口方式启动 启动.bat。 */
+/** 生成 vbs：以隐藏窗口方式启动 启动.bat。每次都重写，保证内容与编码始终正确。
+ *  必须写成 UTF-16 LE 且带 BOM：Windows Script Host 不认 UTF-8，若按 GBK 去读
+ *  路径里的中文「启动.bat」就会乱码，开机时报「系统找不到指定的文件」(80070002)。 */
 function ensureVbs(): void {
-  if (existsSync(VBS_FILE)) return;
   const body = [
     "' 由「弹幕助手」生成：开机时静默启动",
     'Set sh = CreateObject("WScript.Shell")',
     `sh.Run """${join(ROOT, '启动.bat')}""", 0, False`,
     '',
   ].join('\r\n');
-  writeFileSync(VBS_FILE, body, 'utf8');
+  // 开头补 BOM（\uFEFF），utf16le 编码后文件以 FF FE 起头，WSH 才会按 UTF-16 正确解析中文路径。
+  writeFileSync(VBS_FILE, '\uFEFF' + body, 'utf16le');
 }
 
 /** 当前是否已开启。 */
