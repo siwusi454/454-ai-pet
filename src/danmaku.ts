@@ -17,20 +17,34 @@ const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
   + 'Chrome/126.0.0.0 Safari/537.36';
 
-/** 拿登录账号当前的昵称（改名后能在启动时就同步，不用等读到自己的弹幕）。失败返回空串。 */
-export async function fetchAccountName(uid: string): Promise<string> {
-  if (!uid) return '';
+/** 一次 card 请求同时取昵称与头像；失败/空 uid 返回两个空串。 */
+async function fetchCard(uid: string): Promise<{ name: string; face: string }> {
+  if (!uid) return { name: '', face: '' };
   try {
     const res = await fetch(`https://api.bilibili.com/x/web-interface/card?mid=${encodeURIComponent(uid)}`, {
       headers: { 'user-agent': UA, referer: 'https://www.bilibili.com/' },
       signal: AbortSignal.timeout(8_000),
     });
-    const json = (await res.json()) as { code?: number; data?: { card?: { name?: string } } };
+    const json = (await res.json()) as { data?: { card?: { name?: string; face?: string } } };
     const name = json?.data?.card?.name;
-    return typeof name === 'string' ? name.trim() : '';
+    const face = json?.data?.card?.face;
+    return {
+      name: typeof name === 'string' ? name.trim() : '',
+      face: typeof face === 'string' ? face.trim() : '',
+    };
   } catch {
-    return '';
+    return { name: '', face: '' };
   }
+}
+
+/** 拿登录账号当前的昵称（改名后能在启动时就同步，不用等读到自己的弹幕）。失败返回空串。 */
+export async function fetchAccountName(uid: string): Promise<string> {
+  return (await fetchCard(uid)).name;
+}
+
+/** 拿观众头像 URL（悬浮层气泡用）。失败/无头像返回空串。 */
+export async function fetchBiliFace(uid: string): Promise<string> {
+  return (await fetchCard(uid)).face;
 }
 
 export async function loadBiliCookies(file: string): Promise<BiliCookieSet> {
