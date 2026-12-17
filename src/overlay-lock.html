@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>弹幕悬浮层锁定开关</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  #btn {
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgba(22, 24, 32, .85);
+    border: 1px solid rgba(255, 255, 255, .28);
+    color: #fff;
+    font-size: 13px;
+    font-family: "Segoe UI Emoji", "Microsoft YaHei", system-ui, sans-serif;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+  }
+  #btn:hover { background: rgba(46, 50, 66, .95); }
+  #btn.unlocked { background: rgba(255, 77, 109, .85); border-color: rgba(255, 200, 210, .6); }
+  #btn.unlocked:hover { background: rgba(255, 95, 125, .95); }
+</style>
+</head>
+<body>
+<button id="btn" type="button" title="锁定/解锁弹幕悬浮层">🔒</button>
+<script>
+(() => {
+  const btn = document.getElementById('btn');
+  let locked = null;
+  function paint() {
+    btn.textContent = locked ? '🔒' : '🔓';
+    btn.title = locked ? '已锁定（点击解锁）' : '未锁定（点击锁定）';
+    btn.classList.toggle('unlocked', locked === false);
+  }
+  async function refresh() {
+    try {
+      const r = await (await fetch('/api/overlaywindow')).json();
+      const next = r && r.locked === true;
+      if (next !== locked) {
+        locked = next;
+        paint();
+      }
+    } catch { /* 服务断着 */ }
+  }
+  btn.addEventListener('click', async () => {
+    const next = !(locked === true);
+    try {
+      await fetch('/api/overlay/lock', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ locked: next }),
+      });
+      locked = next;
+      paint();
+    } catch { /* 忽略 */ }
+  });
+  void refresh();
+  setInterval(refresh, 800);
+})();
+</script>
+</body>
+</html>
