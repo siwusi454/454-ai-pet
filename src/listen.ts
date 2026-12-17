@@ -283,6 +283,14 @@ export class SenseVoiceSession {
     this.minVolume = Number.isFinite(minVolume) ? Math.min(100, Math.max(0, minVolume)) : 0;
   }
 
+  /**
+   * 再开一个独立会话，共用同一个 recognizer。
+   * 抖音和 B 站两路音频各跑各的 VAD 状态，又不重复加载模型。
+   */
+  fork(onLog?: (message: string) => void, minVolume = 0, stripFillers = true): SenseVoiceSession {
+    return new SenseVoiceSession(this.recognizer, onLog ?? this.onLog, minVolume, stripFillers);
+  }
+
   /** 最近一段音频的「音量」（RMS × 100，0~100）。 */
   private volumeOf(samples: Float32Array | number[]): number {
     if (!samples.length) return 0;
