@@ -78,12 +78,3 @@ export function ffmpegPath(): string {
     join(ROOT, 'runtime', 'ffmpeg.exe'),
   );
 }
-
-/** sherpa-onnx 的入口（可在应用目录自带，也可退回本机 Coopanion） */
-export function sherpaCandidates(): string[] {
-  return [
-    join(ROOT, 'runtime', 'sherpa-onnx-node', 'sherpa-onnx.js'),
-    'D:/Coopanion/resources/app/node_modules/sherpa-onnx-node/sherpa-onnx.js',
-    'sherpa-onnx-node',
-  ];
-}
